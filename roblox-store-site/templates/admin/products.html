@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-header page-header-wide">
+  <span class="eyebrow">Produtos</span>
+  <h1>Catálogo da operação</h1>
+  <p>Veja tudo o que já existe, filtre com calma e abra um produto em página própria para editar sem poluição visual.</p>
+</section>
+
+<section class="stats-grid product-stats-grid">
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Catálogo</span>
+    <strong>{{ product_metrics.total }}</strong>
+    <small>{{ 'produto visível' if product_metrics.total == 1 else 'produtos visíveis' }}</small>
+  </article>
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Ativos</span>
+    <strong>{{ product_metrics.active }}</strong>
+    <small>{{ 'item pronto para venda' if product_metrics.active == 1 else 'itens prontos para venda' }}</small>
+  </article>
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Estoque baixo</span>
+    <strong>{{ product_metrics.low_stock }}</strong>
+    <small>{{ 'produto com atenção' if product_metrics.low_stock == 1 else 'produtos pedindo reposição' }}</small>
+  </article>
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Sem estoque</span>
+    <strong>{{ product_metrics.out_of_stock }}</strong>
+    <small>{{ 'item parado' if product_metrics.out_of_stock == 1 else 'itens parados no momento' }}</small>
+  </article>
+</section>
+
+<section class="surface-toolbar">
+  <div>
+    <span class="eyebrow">Seus produtos</span>
+    <h2>Todos os itens cadastrados</h2>
+  </div>
+  <div class="surface-toolbar-actions">
+    <label class="toolbar-search">
+      <span class="field-label">Buscar produto</span>
+      <input
+        type="text"
+        placeholder="Filtrar por nome, categoria, badge ou estoque"
+        data-filter-input
+        data-filter-target=".product-list-card"
+        data-filter-empty="#products-filter-empty"
+      >
+    </label>
+    <a class="button primary" href="{{ url_for('admin_product_create') }}">Novo produto</a>
+  </div>
+</section>
+
+<section class="product-list-grid">
+  {% for product in products %}
+    <article class="listing-card product-list-card" data-filter-text="{{ (product.name ~ ' ' ~ product.category.name ~ ' ' ~ product.badge ~ ' estoque ' ~ product.stock)|lower }}">
+      <div class="product-card-top">
+        <div class="product-card-copy">
+          <strong>{{ product.name }}</strong>
+          <p>{{ product.short_description or product.description or 'Sem descrição resumida no momento.' }}</p>
+        </div>
+        {% if product.image_url %}
+          <div class="product-thumb">
+            <img src="{{ asset_src(product.image_url) }}" alt="{{ product.name }}">
+          </div>
+        {% endif %}
+      </div>
+      <div class="product-card-meta">
+        <span class="status-badge muted-badge">{{ product.category.name }}</span>
+        {% if product.badge %}
+          <span class="status-badge">{{ product.badge }}</span>
+        {% endif %}
+        <span class="status-badge {{ 'success-badge' if product.is_active else 'muted-badge' }}">{{ 'Ativo' if product.is_active else 'Pausado' }}</span>
+      </div>
+      <div class="product-card-stats">
+        <div><span>Preço</span><strong>{{ money(product.price) }}</strong></div>
+        <div><span>Estoque</span><strong>{{ product.stock }}</strong></div>
+        <div><span>Painéis</span><strong>{{ product.panel_items|length }}</strong></div>
+      </div>
+      <div class="product-card-actions">
+        <a class="button ghost" href="{{ url_for('admin_product_detail', product_id=product.id) }}">Abrir produto</a>
+      </div>
+    </article>
+  {% else %}
+    <article class="empty-state">
+      <strong>Nenhum produto criado ainda</strong>
+      <p>Crie o primeiro item do catálogo e depois ajuste detalhes na página individual dele.</p>
+    </article>
+  {% endfor %}
+</section>
+
+<div class="empty-state compact-empty-state" id="products-filter-empty" hidden>
+  <strong>Nenhum produto encontrado</strong>
+  <p>Tente outro termo para localizar o item que você quer editar.</p>
+</div>
+{% endblock %}

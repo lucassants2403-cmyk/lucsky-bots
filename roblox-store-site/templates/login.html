@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="auth-shell auth-shell-wide">
+  <div class="auth-card">
+    <span class="eyebrow">{{ content('login_eyebrow', 'Acesso') }}</span>
+    <h1>{{ content('login_title', 'Entrar na central de bots') }}</h1>
+    <p class="auth-intro">Clientes entram com Discord para acessar a central de bots. Staff e operadores continuam usando convite do owner para ganhar permissões internas.</p>
+
+    {% if invite %}
+      <div class="notice-card">
+        <strong>Convite operacional validado</strong>
+        <p>{{ invite.label }}</p>
+        {% if invite.email %}<p>Discord autorizado: {{ invite.email }}</p>{% endif %}
+      </div>
+    {% else %}
+      <div class="notice-card">
+        <strong>Entrada padrão para clientes</strong>
+        <p>Quem ainda não tem conta entra com Discord e recebe a própria central. Convites continuam reservados para equipe e acessos administrativos.</p>
+      </div>
+    {% endif %}
+
+    {% if discord_oauth_ready %}
+      <a class="button primary full" href="{{ discord_login_url }}">{{ content('login_button', 'Continuar com Discord') }}</a>
+    {% else %}
+      <div class="notice-card warning">
+        <strong>Discord OAuth não configurado</strong>
+        <p>Defina <code>DISCORD_CLIENT_ID</code>, <code>DISCORD_CLIENT_SECRET</code> e <code>DISCORD_REDIRECT_URI</code> para ativar o login.</p>
+      </div>
+    {% endif %}
+
+    <div class="auth-checklist">
+      <div class="auth-check-item">
+        <strong>Clientes</strong>
+        <p>Entram, escolhem um plano, criam o bot e configuram token, nome, logo e identidade visual.</p>
+      </div>
+      <div class="auth-check-item">
+        <strong>Owner e staff</strong>
+        <p>Continuam usando o mesmo painel operacional para produtos, pedidos, cupons, pagamentos e Discord.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

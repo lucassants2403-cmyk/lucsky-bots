@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{{ title or store_name }}</title>
+  <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon.png') }}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon.png') }}">
+  <link rel="icon" type="image/png" sizes="48x48" href="{{ url_for('static', filename='favicon.png') }}">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='favicon.png') }}">
+  <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.png') }}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+  <link rel="apple-touch-icon" sizes="512x512" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body class="{% if current_user.is_authenticated %}dashboard-body{% else %}public-body{% endif %}">
+  {% set page_content %}{% block content %}{% endblock %}{% endset %}
+  {% if current_user.is_authenticated %}
+    {% set is_customer_portal = current_user.role == 'customer' %}
+    <div class="dashboard-shell">
+      <aside class="dashboard-sidebar">
+        <div class="sidebar-brand-card">
+          <a class="brand" href="{{ url_for('dashboard') }}">
+            {% if content('brand_mode', 'text') == 'image' and content('brand_logo_path') %}
+              <span class="brand-mark brand-mark-image">
+                <img src="{{ asset_src(content('brand_logo_path')) }}" alt="{{ store_name }}">
+              </span>
+            {% else %}
+              <span class="brand-mark">{{ content('brand_initials', 'LS') }}</span>
+            {% endif %}
+            <div>
+              <strong>{{ store_name }}</strong>
+              <small>{{ content('brand_tagline', 'Painel de vendas no Discord') }}</small>
+            </div>
+          </a>
+          <div class="sidebar-store-meta">
+            <span>Sua operação</span>
+            <strong>{{ 'Owner' if current_user.has_role('owner') else current_user.role|capitalize }}</strong>
+          </div>
+        </div>
+
+        <nav class="sidebar-nav">
+          <div class="sidebar-section">
+            <span class="sidebar-section-title">Central de bots</span>
+            <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint in ['dashboard', 'workspace_settings'] %}active{% endif %}">
+              <span class="nav-link-title">Meus bots</span>
+              <small>Assinaturas, instâncias ativas e configuração do seu bot.</small>
+            </a>
+            <a href="{{ url_for('plans') }}" class="{% if request.endpoint == 'plans' %}active{% endif %}">
+              <span class="nav-link-title">Plano Pro</span>
+              <small>Assinatura única para liberar a central e criar novos bots.</small>
+            </a>
+          </div>
+
+          {% if not is_customer_portal %}
+            <div class="sidebar-section">
+              <span class="sidebar-section-title">Operação</span>
+              {% if current_user.can('view_admin_dashboard') %}
+                <a href="{{ url_for('admin_dashboard') }}" class="{% if request.endpoint == 'admin_dashboard' %}active{% endif %}">
+                  <span class="nav-link-title">Suas vendas</span>
+                  <small>Métricas, gráficos e panorama da operação.</small>
+                </a>
+              {% endif %}
+              {% if current_user.can('manage_orders') %}
+                <a href="{{ url_for('admin_orders') }}" class="{% if request.endpoint == 'admin_orders' %}active{% endif %}">
+                  <span class="nav-link-title">Pedidos</span>
+                  <small>Pagamento, entrega manual e aprovação final.</small>
+                </a>
+              {% endif %}
+              {% if current_user.can('view_logs') %}
+                <a href="{{ url_for('admin_logs') }}" class="{% if request.endpoint == 'admin_logs' %}active{% endif %}">
+                  <span class="nav-link-title">Logs internos</span>
+                  <small>Auditoria do painel sem poluir o Discord.</small>
+                </a>
+              {% endif %}
+            </div>
+
+            <div class="sidebar-section">
+              <span class="sidebar-section-title">Catálogo</span>
+              {% if current_user.can('manage_products') %}
+                <a href="{{ url_for('admin_products') }}" class="{% if request.endpoint in ['admin_products', 'admin_product_create', 'admin_product_detail', 'admin_product_edit'] %}active{% endif %}">
+                  <span class="nav-link-title">Produtos</span>
+                  <small>Catálogo, criação guiada e edição página por página.</small>
+                </a>
+              {% endif %}
+              {% if current_user.can('manage_categories') %}
+                <a href="{{ url_for('admin_categories') }}" class="{% if request.endpoint == 'admin_categories' %}active{% endif %}">
+                  <span class="nav-link-title">Categorias</span>
+                  <small>Organize os produtos em grupos claros.</small>
+                </a>
+              {% endif %}
+              {% if current_user.can('manage_panels') %}
+                <a href="{{ url_for('admin_panels') }}" class="{% if request.endpoint == 'admin_panels' %}active{% endif %}">
+                  <span class="nav-link-title">Painéis de venda</span>
+                  <small>Embeds, ordem dos itens e publicação no Discord.</small>
+                </a>
+              {% endif %}
+              {% if current_user.can('manage_coupons') %}
+                <a href="{{ url_for('admin_coupons') }}" class="{% if request.endpoint == 'admin_coupons' %}active{% endif %}">
+                  <span class="nav-link-title">Cupons</span>
+                  <small>Descontos com validade, limites e regras de uso.</small>
+                </a>
+              {% endif %}
+            </div>
+
+            <div class="sidebar-section">
+              <span class="sidebar-section-title">Gestão</span>
+              {% if current_user.has_role('owner') %}
+                <a href="{{ url_for('owner_payments') }}" class="{% if request.endpoint == 'owner_payments' %}active{% endif %}">
+                  <span class="nav-link-title">Pagamentos</span>
+                  <small>Mercado Pago, Efí e assinaturas automáticas.</small>
+                </a>
+              {% endif %}
+              {% if current_user.has_role('owner') %}
+                <a href="{{ url_for('owner_discord') }}" class="{% if request.endpoint == 'owner_discord' %}active{% endif %}">
+                  <span class="nav-link-title">Discord</span>
+                  <small>Carrinhos, canais, feedback e automações.</small>
+                </a>
+              {% endif %}
+              {% if current_user.has_role('owner') %}
+                <a href="{{ url_for('owner_settings') }}" class="{% if request.endpoint == 'owner_settings' %}active{% endif %}">
+                  <span class="nav-link-title">Equipe e painel</span>
+                  <small>Marca, textos da página e permissões administrativas.</small>
+                </a>
+              {% endif %}
+              {% if current_user.can('manage_invites') %}
+                <a href="{{ url_for('admin_invites') }}" class="{% if request.endpoint == 'admin_invites' %}active{% endif %}">
+                  <span class="nav-link-title">Convites</span>
+                  <small>Acesso controlado por link e permissões definidas.</small>
+                </a>
+              {% endif %}
+            </div>
+          {% endif %}
+        </nav>
+
+        <div class="sidebar-user-card">
+          <div class="sidebar-user-meta">
+            <strong>{{ current_user.name }}</strong>
+            {% if current_user.discord_username %}
+              <small>@{{ current_user.discord_username }}</small>
+            {% endif %}
+            <small>{{ current_user.email }}</small>
+          </div>
+          <form method="post" action="{{ url_for('logout') }}" class="sidebar-logout-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="button ghost full">Sair</button>
+          </form>
+        </div>
+      </aside>
+
+      <main class="dashboard-main">
+        <header class="dashboard-topbar">
+          <div>
+            <span class="eyebrow">{{ 'Central do cliente' if is_customer_portal else 'Painel operacional' }}</span>
+            <h1 class="dashboard-title">{{ title or ('Central de bots' if is_customer_portal else 'Controle do bot') }}</h1>
+          </div>
+          <div class="dashboard-topbar-actions">
+            <span class="status-pill">
+              {% if is_customer_portal %}
+                {{ 'Conta liberada para configurar bots' if current_user.is_authenticated else 'Entre para continuar' }}
+              {% else %}
+                {{ 'Bot conectado ao painel' if discord_bot_ready_flag else 'Configure o bot para liberar automações' }}
+              {% endif %}
+            </span>
+          </div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <section class="flash-stack">
+              {% for category, message in messages %}
+                <div class="flash {{ category }}">{{ message }}</div>
+              {% endfor %}
+            </section>
+          {% endif %}
+        {% endwith %}
+
+        {{ page_content }}
+      </main>
+    </div>
+  {% else %}
+    <div class="public-shell">
+      <header class="public-topbar">
+        <a class="brand" href="{{ url_for('home') }}">
+          {% if content('brand_mode', 'text') == 'image' and content('brand_logo_path') %}
+            <span class="brand-mark brand-mark-image">
+              <img src="{{ asset_src(content('brand_logo_path')) }}" alt="{{ store_name }}">
+            </span>
+          {% else %}
+            <span class="brand-mark">{{ content('brand_initials', 'LS') }}</span>
+          {% endif %}
+          <div>
+            <strong>{{ store_name }}</strong>
+            <small>{{ content('brand_tagline', 'Painel de vendas no Discord') }}</small>
+          </div>
+        </a>
+        <nav class="main-nav">
+          <a href="{{ url_for('home') }}">Início</a>
+          <a href="{{ url_for('plans') }}">Plano Pro</a>
+          <a href="{{ url_for('login') }}">Entrar</a>
+          <a class="nav-cta" href="{{ url_for('login') }}">Criar meu bot</a>
+        </nav>
+      </header>
+
+      <main class="public-main">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <section class="flash-stack">
+              {% for category, message in messages %}
+                <div class="flash {{ category }}">{{ message }}</div>
+              {% endfor %}
+            </section>
+          {% endif %}
+        {% endwith %}
+
+        {{ page_content }}
+      </main>
+    </div>
+  {% endif %}
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

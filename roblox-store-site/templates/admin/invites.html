@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-header page-header-wide">
+  <span class="eyebrow">Convites</span>
+  <h1>Acesso controlado ao painel</h1>
+  <p>Só entra quem receber um link criado pelo owner, e cada convite já nasce com as permissões definidas.</p>
+</section>
+
+<section class="management-stack">
+  <div class="listing-card">
+    <div class="listing-card-header">
+      <div class="form-section-header compact">
+        <h2>Convites gerados</h2>
+        <p>Veja os acessos criados e só abra o formulário quando precisar liberar alguém novo.</p>
+      </div>
+      <details class="creation-drawer">
+        <summary class="creation-trigger">
+          <div>
+            <strong>Gerar novo convite</strong>
+            <small>Defina e-mail, papel e permissões antes de liberar o acesso.</small>
+          </div>
+        </summary>
+        <div class="creation-panel">
+          <form method="post" class="form-card">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="form-section-header">
+              <span class="eyebrow">Novo convite</span>
+              <h2>Novo convite</h2>
+            </div>
+            <label>Nome do convite<input type="text" name="label" required></label>
+            <label>Email autorizado<input type="email" name="email" placeholder="opcional"></label>
+            <label>Papel inicial
+              <select name="role">
+                <option value="staff">staff</option>
+                <option value="admin">admin</option>
+              </select>
+            </label>
+            <label>Expira em quantos dias<input type="number" min="1" name="expires_in_days" value="7"></label>
+            <div class="permissions-grid">
+              {% for permission_key, permission_label in panel_permissions.items() %}
+                <label class="checkline">
+                  <input type="checkbox" name="permissions" value="{{ permission_key }}">
+                  {{ permission_label }}
+                </label>
+              {% endfor %}
+            </div>
+            <button type="submit" class="button primary full">Gerar convite</button>
+          </form>
+        </div>
+      </details>
+    </div>
+    {% for invite in invites %}
+      <details class="editable-card">
+        <summary>{{ invite.label }} <span>{{ 'ativo' if invite.is_active else 'inativo' }} - {{ invite.email or 'sem email fixo' }}</span></summary>
+        <p><strong>Link:</strong> <a href="{{ url_for('login', invite=invite.token, _external=True) }}">{{ url_for('login', invite=invite.token, _external=True) }}</a></p>
+        <p><strong>Role:</strong> {{ invite.role }}</p>
+        <p><strong>Expira em:</strong> {{ invite.expires_at.strftime('%d/%m/%Y %H:%M') if invite.expires_at else 'sem expiração' }}</p>
+        <p><strong>Permissões:</strong> {{ ', '.join(invite.permission_set()|list) if invite.permission_set() else 'nenhuma' }}</p>
+        {% if invite.is_active %}
+          <form method="post" action="{{ url_for('admin_invite_disable', invite_id=invite.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="button mini">Desativar convite</button>
+          </form>
+        {% endif %}
+      </details>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

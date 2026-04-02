@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="dashboard-insights">
+  <div class="dashboard-insights-header">
+    <span class="eyebrow">Resumo da operação</span>
+    <h1>Veja o que já construímos desde {{ first_order_date_label }} {% if months_together %}(Há {{ months_together }} meses){% endif %}</h1>
+  </div>
+
+  <div class="insight-grid">
+    {% for card in dashboard_cards %}
+      <article class="insight-card">
+        <header class="insight-card-header">
+          <div class="insight-card-title-wrap">
+            <span class="insight-card-icon">{{ card.icon }}</span>
+            <div>
+              <h2>{{ card.title }}</h2>
+              <p>{{ card.description }}</p>
+            </div>
+          </div>
+          <strong class="insight-card-value">
+            {{ card.value }}{% if card.suffix %} <span>{{ card.suffix }}</span>{% endif %}
+          </strong>
+        </header>
+
+        <div class="insight-chart">
+          <svg viewBox="0 0 680 220" preserveAspectRatio="none" aria-hidden="true">
+            <g class="insight-grid-lines">
+              <line x1="0" y1="36" x2="680" y2="36"></line>
+              <line x1="0" y1="82" x2="680" y2="82"></line>
+              <line x1="0" y1="128" x2="680" y2="128"></line>
+              <line x1="0" y1="174" x2="680" y2="174"></line>
+            </g>
+            <path class="insight-area" d="{{ card.chart.area_path }}"></path>
+            <path class="insight-line" d="{{ card.chart.line_path }}"></path>
+          </svg>
+          <div class="insight-hover-layer">
+            {% for point in card.chart.points %}
+              <button
+                type="button"
+                class="insight-hover-hit"
+                style="left: {{ point.x }}%;"
+                aria-label="{{ point.label }} - {{ card.tooltip_label }} {{ point.value }}"
+              >
+                <span class="insight-point-dot" style="top: {{ point.y }}%;"></span>
+                <span class="insight-tooltip">
+                  <strong>{{ point.label }}</strong>
+                  <span>{{ card.tooltip_label }}</span>
+                  <em>{{ point.value }}</em>
+                </span>
+              </button>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="insight-ticks">
+          {% for tick in card.chart.ticks %}
+            <span class="{% if loop.first %}is-first{% elif loop.last %}is-last{% endif %}" style="left: {{ (tick.x / 680 * 100)|round(2) }}%;">{{ tick.label }}</span>
+          {% endfor %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+{% if recent_logs %}
+  <section class="dashboard-log-strip">
+    <div class="table-header">
+      <div>
+        <span class="table-subtitle">Logs recentes</span>
+        <h2>Últimas ações do painel</h2>
+      </div>
+    </div>
+    <div class="dashboard-log-list">
+      {% for log in recent_logs %}
+        <article class="dashboard-log-card">
+          <strong>{{ log.event_type }}</strong>
+          <p>{{ log.message }}</p>
+          <small>{{ log.actor_name or 'Sistema' }}</small>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

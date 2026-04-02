@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-header page-header-wide">
+  <span class="eyebrow">Categorias</span>
+  <h1>Organização do catálogo</h1>
+  <p>Agrupe os produtos em blocos claros para deixar o admin, os painéis e a leitura do time muito mais organizada.</p>
+</section>
+
+<section class="stats-grid">
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Categorias</span>
+    <strong>{{ categories|length }}</strong>
+    <small>{{ 'grupo cadastrado' if categories|length == 1 else 'grupos cadastrados' }}</small>
+  </article>
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Com produtos</span>
+    <strong>{{ categories|selectattr('products')|list|length }}</strong>
+    <small>categorias com itens no catálogo</small>
+  </article>
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Vazias</span>
+    <strong>{{ categories|rejectattr('products')|list|length }}</strong>
+    <small>categorias prontas para novos itens</small>
+  </article>
+</section>
+
+<section class="management-stack">
+  <div class="listing-card">
+    <div class="listing-card-header">
+      <div class="form-section-header compact">
+        <h2>Categorias cadastradas</h2>
+        <p>Edite a estrutura do catálogo sem precisar mexer no restante do fluxo do bot.</p>
+      </div>
+      <details class="creation-drawer">
+        <summary class="creation-trigger">
+          <div>
+            <strong>Criar nova categoria</strong>
+            <small>Abra o formulário só quando precisar adicionar uma nova estrutura.</small>
+          </div>
+        </summary>
+        <div class="creation-panel">
+          <form method="post" class="form-card">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="form-section-header">
+              <span class="eyebrow">Nova categoria</span>
+              <h2>Criar categoria</h2>
+              <p>Use nomes curtos e slugs consistentes. Isso facilita filtros, manutenção e futuras automações.</p>
+            </div>
+            <div class="field-grid">
+              <label>Nome
+                <input type="text" name="name" required>
+              </label>
+              <label>Slug
+                <input type="text" name="slug" placeholder="opcional">
+                <small class="field-help">Se ficar vazio, o sistema cria a versão simplificada automaticamente.</small>
+              </label>
+              <label class="field-span-2">Descrição
+                <textarea name="description" rows="4" placeholder="Explique rapidamente o foco dessa categoria."></textarea>
+              </label>
+            </div>
+            <button type="submit" class="button primary full">Salvar categoria</button>
+          </form>
+        </div>
+      </details>
+    </div>
+    {% if categories %}
+      {% for category in categories %}
+        <details class="editable-card">
+          <summary>
+            <div class="summary-main">
+              <strong>{{ category.name }}</strong>
+              <small>{{ category.slug }}</small>
+            </div>
+            <div class="summary-aside">
+              <span class="status-badge muted-badge">
+                {{ category.products|length }} {{ 'produto' if category.products|length == 1 else 'produtos' }}
+              </span>
+            </div>
+          </summary>
+          <form method="post" action="{{ url_for('admin_category_edit', category_id=category.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="field-grid">
+              <label>Nome
+                <input type="text" name="name" value="{{ category.name }}" required>
+              </label>
+              <label>Slug
+                <input type="text" name="slug" value="{{ category.slug }}" required>
+              </label>
+              <label class="field-span-2">Descrição
+                <textarea name="description" rows="4">{{ category.description }}</textarea>
+              </label>
+            </div>
+            <button type="submit" class="button mini">Atualizar categoria</button>
+          </form>
+        </details>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">
+        <strong>Nenhuma categoria criada ainda</strong>
+        <p>Crie a primeira categoria para começar a organizar os produtos do painel.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

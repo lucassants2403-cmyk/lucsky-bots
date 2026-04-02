@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-header page-header-wide">
+  <span class="eyebrow">Discord</span>
+  <h1>Estrutura automática do bot</h1>
+  <p>Defina a categoria dos carrinhos, os canais de apoio e as mensagens finais que o bot vai usar no servidor.</p>
+</section>
+
+<form method="post" class="form-card owner-editor">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+  <nav class="section-chip-nav" aria-label="Seções do Discord">
+    <a class="section-chip" href="#discord-carrinhos">Carrinhos</a>
+    <a class="section-chip" href="#discord-canais">Canais</a>
+    <a class="section-chip" href="#discord-mensagens">Mensagens finais</a>
+    <a class="section-chip" href="#discord-preview">Preview</a>
+  </nav>
+
+  <div class="integration-stack">
+    <section class="editor-section integration-section integration-manual" id="discord-carrinhos">
+      <div class="form-section-header compact">
+        <h2>Carrinhos</h2>
+        <p>Se informar o ID da categoria, ele tem prioridade. O nome continua servindo como fallback para criação automática.</p>
+      </div>
+      <div class="field-grid">
+        <label>ID da categoria dos carrinhos<input type="text" name="discord_cart_category_id" value="{{ settings.discord_cart_category_id }}" placeholder="1452403424456085695"></label>
+        <label>Categoria dos carrinhos<input type="text" name="discord_cart_category_name" value="{{ settings.discord_cart_category_name }}"></label>
+        <label class="field-span-2">Cargo da staff<input type="text" name="discord_staff_role_name" value="{{ settings.discord_staff_role_name }}"></label>
+      </div>
+    </section>
+
+    <section class="editor-section integration-section integration-marketplace" id="discord-canais">
+      <div class="form-section-header compact">
+        <h2>Logs e canais auxiliares</h2>
+        <p>Esses canais organizam alertas, feedback e arquivamento sem misturar a operação da equipe com o chat público.</p>
+      </div>
+      <div class="field-grid">
+        <label>Nome da categoria de logs<input type="text" name="discord_logs_category_name" value="{{ settings.discord_logs_category_name }}"></label>
+        <label>Categoria de arquivados<input type="text" name="discord_archive_category_name" value="{{ settings.discord_archive_category_name }}"></label>
+        <label>ID do canal de feedback<input type="text" name="discord_feedback_channel_id" value="{{ settings.discord_feedback_channel_id }}" placeholder="123456789012345678"></label>
+        <label>ID do cargo para alerta de sem estoque<input type="text" name="discord_out_of_stock_role_id" value="{{ settings.discord_out_of_stock_role_id }}" placeholder="1457522420809470034"></label>
+        <label>Canal principal da loja<input type="text" name="discord_channel_store_name" value="{{ settings.discord_channel_store_name }}"></label>
+        <label>Canal de sem estoque<input type="text" name="discord_channel_out_of_stock_name" value="{{ settings.discord_channel_out_of_stock_name }}"></label>
+        <label>Canal de reembolsos<input type="text" name="discord_channel_refunds_name" value="{{ settings.discord_channel_refunds_name }}"></label>
+        <label>Canal de repostagens<input type="text" name="discord_channel_reposts_name" value="{{ settings.discord_channel_reposts_name }}"></label>
+        <label class="field-span-2">Canal de denúncias<input type="text" name="discord_channel_reports_name" value="{{ settings.discord_channel_reports_name }}"></label>
+      </div>
+    </section>
+
+    <section class="editor-section integration-section integration-finance" id="discord-mensagens">
+      <div class="form-section-header compact">
+        <h2>Mensagens finais</h2>
+        <p>Essas mensagens aparecem no encerramento do pedido. Use placeholders para manter o texto dinâmico.</p>
+      </div>
+      <div class="field-grid">
+        <label class="field-span-2">Prompt de feedback<textarea name="discord_feedback_prompt" rows="3">{{ settings.discord_feedback_prompt }}</textarea></label>
+        <label class="field-span-2">Mensagem de pedido concluído<textarea name="discord_order_completed_message" rows="4">{{ settings.discord_order_completed_message }}</textarea></label>
+        <label class="field-span-2">Mensagem de pedido cancelado<textarea name="discord_order_canceled_message" rows="4">{{ settings.discord_order_canceled_message }}</textarea></label>
+      </div>
+      <div class="notice-card">
+        <p>Placeholders disponíveis:</p>
+        <p><code>{payment_reference}</code> <code>{final_status}</code> <code>{feedback_prompt}</code> <code>{feedback_channel}</code> <code>{store_name}</code></p>
+      </div>
+    </section>
+
+    <section class="editor-section integration-section" id="discord-preview">
+      <div class="form-section-header compact">
+        <h2>Preview da estrutura</h2>
+        <p>Resumo do que o bot vai manter automaticamente quando estiver conectado ao servidor.</p>
+      </div>
+      <div class="notice-card discord-preview-card">
+        <p><strong>{{ settings.discord_logs_category_name }}</strong></p>
+        <p># {{ settings.discord_channel_store_name }}</p>
+        <p># {{ settings.discord_channel_out_of_stock_name }}</p>
+        <p># {{ settings.discord_channel_refunds_name }}</p>
+        <p># {{ settings.discord_channel_reposts_name }}</p>
+        <p># {{ settings.discord_channel_reports_name }}</p>
+        <p>#feedback {{ settings.discord_feedback_channel_id or 'não configurado' }}</p>
+        <p><strong>{{ settings.discord_archive_category_name }}</strong></p>
+        <p># fechado-pedido-...</p>
+      </div>
+    </section>
+  </div>
+
+  <button type="submit" class="button primary full">Salvar estrutura do Discord</button>
+</form>
+{% endblock %}

@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-header page-header-wide">
+  <span class="eyebrow">Produto</span>
+  <h1>{{ product.name }}</h1>
+  <p>Edite esse item em uma página única, com todas as informações importantes organizadas e sem misturar criação com listagem.</p>
+</section>
+
+<section class="metrics-strip">
+  <article class="surface-card metric-card">
+    <span class="shortcut-kicker">Status</span>
+    <strong>{{ 'Ativo' if product.is_active else 'Pausado' }}</strong>
+    <p>estado atual do item no catálogo</p>
+  </article>
+  <article class="surface-card metric-card">
+    <span class="shortcut-kicker">Preço</span>
+    <strong>{{ money(product.price) }}</strong>
+    <p>valor atual configurado</p>
+  </article>
+  <article class="surface-card metric-card">
+    <span class="shortcut-kicker">Estoque</span>
+    <strong>{{ product.stock }}</strong>
+    <p>unidades disponíveis no momento</p>
+  </article>
+  <article class="surface-card metric-card">
+    <span class="shortcut-kicker">Painéis</span>
+    <strong>{{ linked_panels|length }}</strong>
+    <p>painel ou painéis vinculados ao item</p>
+  </article>
+</section>
+
+<section class="workspace-layout">
+  <form method="post" class="form-card workspace-main-form" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-section-header">
+      <span class="eyebrow">Edicao</span>
+      <h2>Informações principais do produto</h2>
+      <p>Atualize nome, categoria, preço, estoque e identidade do item sem sair dessa tela.</p>
+    </div>
+
+    <div class="field-grid">
+      <label>Categoria
+        <select name="category_id" required>
+          {% for category in categories %}
+            <option value="{{ category.id }}" {% if category.id == product.category_id %}selected{% endif %}>{{ category.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Nome
+        <input type="text" name="name" value="{{ product.name }}" required>
+      </label>
+      <label>Slug
+        <input type="text" name="slug" value="{{ product.slug }}">
+        <small class="field-help">Deixe esse identificador limpo. Se preferir, mantenha igual ao nome simplificado.</small>
+      </label>
+      <label>Badge
+        <input type="text" name="badge" value="{{ product.badge }}" placeholder="Popular, novo, raro...">
+      </label>
+      <label>Preço
+        <input type="number" step="0.01" min="0" name="price" value="{{ product.price }}" required>
+      </label>
+      <label>Estoque
+        <input type="number" min="0" name="stock" value="{{ product.stock }}" required>
+      </label>
+      <label class="field-span-2">Descrição curta
+        <input type="text" name="short_description" value="{{ product.short_description }}">
+      </label>
+      <label class="field-span-2">Descrição completa
+        <textarea name="description" rows="6">{{ product.description }}</textarea>
+      </label>
+      <label class="field-span-2">Trocar imagem do produto
+        <input type="file" name="image_file" accept="image/*">
+        <small class="field-help">A imagem atual só muda se você enviar um novo arquivo aqui.</small>
+      </label>
+    </div>
+
+    <div class="checkline-group">
+      <label class="checkline checkline-block">
+        <input type="checkbox" name="clear_product_image">
+        Remover imagem atual
+      </label>
+      <label class="checkline checkline-block">
+        <input type="checkbox" name="is_active" {% if product.is_active %}checked{% endif %}>
+        Produto ativo
+      </label>
+      <label class="checkline checkline-block">
+        <input type="checkbox" name="is_featured" {% if product.is_featured %}checked{% endif %}>
+        Produto em destaque
+      </label>
+    </div>
+
+    <div class="wizard-actions">
+      <a class="button ghost" href="{{ url_for('admin_products') }}">Voltar para produtos</a>
+      <button type="submit" class="button primary">Salvar alterações</button>
+    </div>
+  </form>
+
+  <aside class="workspace-side-panel">
+    <article class="surface-card workspace-preview-card">
+      <span class="eyebrow">Resumo rápido</span>
+      <h3>{{ product.name }}</h3>
+      <p>{{ product.short_description or product.description or 'Sem descrição cadastrada no momento.' }}</p>
+      <div class="workspace-preview-meta">
+        <span class="status-pill">{{ product.category.name }}</span>
+        <span class="status-pill">{{ 'Ativo' if product.is_active else 'Pausado' }}</span>
+      </div>
+      {% if product.image_url %}
+        <div class="workspace-preview-logo">
+          <img src="{{ asset_src(product.image_url) }}" alt="{{ product.name }}">
+        </div>
+      {% endif %}
+    </article>
+
+    <article class="surface-card workspace-preview-card">
+      <span class="eyebrow">Vínculos</span>
+      <h3>Painéis onde esse item aparece</h3>
+      {% if linked_panels %}
+        <ul class="feature-list">
+          {% for panel in linked_panels %}
+            <li>{{ panel.name }}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>Esse item ainda não foi vinculado a nenhum painel.</p>
+      {% endif %}
+    </article>
+
+    <article class="surface-card workspace-preview-card danger-zone-card">
+      <span class="eyebrow">Zona de perigo</span>
+      <h3>Excluir produto</h3>
+      <p>Se o item já tiver histórico de pedidos, ele sai da venda, mas o histórico continua preservado.</p>
+      <form method="post" action="{{ url_for('admin_product_delete', product_id=product.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="button danger full">Excluir produto</button>
+      </form>
+    </article>
+  </aside>
+</section>
+{% endblock %}

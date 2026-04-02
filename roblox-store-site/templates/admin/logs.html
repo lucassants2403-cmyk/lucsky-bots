@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-header page-header-wide">
+  <span class="eyebrow">Logs</span>
+  <h1>Auditoria interna do site</h1>
+  <p>Todos os eventos importantes ficam registrados aqui, sem poluir o Discord com logs administrativos.</p>
+</section>
+
+<section class="stats-grid">
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Eventos</span>
+    <strong>{{ logs|length }}</strong>
+    <small>{{ 'registro carregado' if logs|length == 1 else 'registros carregados' }}</small>
+  </article>
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Último ator</span>
+    <strong>{{ logs[0].actor_name if logs else 'Sistema' }}</strong>
+    <small>origem mais recente desta trilha</small>
+  </article>
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Último evento</span>
+    <strong>{{ logs[0].event_type.replace('.', ' • ').replace('_', ' ')|title if logs else 'Sem eventos' }}</strong>
+    <small>ação mais recente registrada</small>
+  </article>
+</section>
+
+<section class="surface-toolbar">
+  <div>
+    <span class="eyebrow">Histórico</span>
+    <h2>Últimas ações do painel</h2>
+  </div>
+  <div class="surface-toolbar-actions">
+    <label class="toolbar-search">
+      <span class="field-label">Buscar no log</span>
+      <input
+        type="text"
+        placeholder="Filtrar por evento, ator ou mensagem"
+        data-filter-input
+        data-filter-target=".log-entry-card"
+        data-filter-empty="#logs-filter-empty"
+      >
+    </label>
+  </div>
+</section>
+
+{% if logs %}
+  <section class="log-feed">
+    {% for log in logs %}
+      <article class="surface-card log-entry-card" data-filter-text="{{ (log.event_type ~ ' ' ~ log.message ~ ' ' ~ (log.actor_name or 'Sistema'))|lower }}">
+        <div class="log-entry-top">
+          <div class="log-entry-heading">
+            <span class="log-entry-badge">{{ log.event_type.replace('.', ' • ').replace('_', ' ')|title }}</span>
+            <strong>{{ log.message }}</strong>
+          </div>
+          <div class="log-entry-meta">
+            <span>{{ log.created_at.strftime('%d/%m/%Y %H:%M') }}</span>
+            <span>{{ log.actor_name or 'Sistema' }}</span>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </section>
+  <div class="empty-state compact-empty-state" id="logs-filter-empty" hidden>
+    <strong>Nenhum log encontrado</strong>
+    <p>Tente outro termo para localizar um evento específico.</p>
+  </div>
+{% else %}
+  <div class="empty-state table-empty">
+    <h2>Nenhum log ainda</h2>
+    <p>Quando você publicar painéis, alterar produtos ou mover pedidos, os eventos vão aparecer aqui.</p>
+  </div>
+{% endif %}
+{% endblock %}

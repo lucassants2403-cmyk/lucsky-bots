@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-header page-header-wide">
+  <span class="eyebrow">Área financeira</span>
+  <h1>Pagamentos da operação e assinaturas</h1>
+  <p>Configure aqui a conta que recebe os pagamentos da sua loja no Discord e também o gateway que libera automaticamente o acesso ao plano Pro do sistema.</p>
+</section>
+
+<section class="stats-grid">
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Pix manual</span>
+    <strong>{{ 'Ativo' if settings.payments_manual_pix_enabled in ['1', 'true', 'on'] else 'Pausado' }}</strong>
+    <small>Fluxo semiautomático com chave própria.</small>
+  </article>
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Mercado Pago</span>
+    <strong>{{ 'Ativo' if settings.payments_mercadopago_enabled in ['1', 'true', 'on'] else 'Pendente' }}</strong>
+    <small>Webhook automático para os pedidos da operação.</small>
+  </article>
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Efí</span>
+    <strong>{{ 'Ativo' if settings.payments_efi_enabled in ['1', 'true', 'on'] else 'Pendente' }}</strong>
+    <small>Pix automático com certificado.</small>
+  </article>
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Assinaturas</span>
+    <strong>{{ 'Ativas' if settings.saas_payments_mercadopago_enabled in ['1', 'true', 'on'] or settings.saas_payments_efi_enabled in ['1', 'true', 'on'] else 'Pendentes' }}</strong>
+    <small>Liberação automática do plano Pro.</small>
+  </article>
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Expiração</span>
+    <strong>{{ settings.orders_expire_minutes }} min</strong>
+    <small>Tempo atual para vencer um pedido.</small>
+  </article>
+</section>
+
+<form method="post" class="form-card owner-editor">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+  <div class="notice-card compact-notice">
+    <strong>Como essa configuração funciona</strong>
+    <p>Existem dois contextos diferentes aqui: <strong>pagamentos da operação</strong>, que são os pedidos feitos dentro do bot da loja, e <strong>assinaturas do sistema</strong>, que são os pagamentos que liberam o acesso do cliente à central de bots.</p>
+  </div>
+
+  <div class="section-note-grid">
+    <article class="section-note-card">
+      <strong>Operação no Discord</strong>
+      <p>Escolha como a loja vai receber os pagamentos dos pedidos: Pix manual, Mercado Pago ou Efí.</p>
+    </article>
+    <article class="section-note-card">
+      <strong>Assinatura do sistema</strong>
+      <p>Defina qual conta vai receber o pagamento do plano Pro. O cliente paga e o acesso é liberado automaticamente pelo webhook.</p>
+    </article>
+    <article class="section-note-card">
+      <strong>Mercado Pago</strong>
+      <p>Permite checkout automático com redirecionamento do cliente para o ambiente do provedor e retorno automático ao sistema.</p>
+    </article>
+    <article class="section-note-card">
+      <strong>Efí</strong>
+      <p>Também funciona com checkout e webhook automáticos, mas continua exigindo credenciais e certificado configurados na sua conta.</p>
+    </article>
+  </div>
+
+  <nav class="section-chip-nav" aria-label="Seções de pagamento">
+    <a class="section-chip" href="#pix-manual">Pix manual</a>
+    <a class="section-chip" href="#mercado-pago">Mercado Pago da operação</a>
+    <a class="section-chip" href="#efi">Efí da operação</a>
+    <a class="section-chip" href="#saas-gateways">Assinaturas do sistema</a>
+  </nav>
+
+  <div class="integration-stack">
+    <section class="editor-section integration-section integration-manual" id="pix-manual">
+      <div class="form-section-header compact">
+        <h2>Pix manual da operação</h2>
+        <p>Fluxo semiautomático usando a chave Pix do dono da operação.</p>
+      </div>
+      <label class="checkline"><input type="checkbox" name="payments_manual_pix_enabled" value="1" {% if settings.payments_manual_pix_enabled in ['1', 'true', 'on'] %}checked{% endif %}> Ativar Pix manual</label>
+      <div class="field-grid">
+        <label>Tipo da chave Pix
+          <select name="pix_key_type">
+            <option value="email" {% if settings.pix_key_type == 'email' %}selected{% endif %}>Email</option>
+            <option value="telefone" {% if settings.pix_key_type == 'telefone' %}selected{% endif %}>Telefone</option>
+            <option value="cpf" {% if settings.pix_key_type == 'cpf' %}selected{% endif %}>CPF</option>
+            <option value="cnpj" {% if settings.pix_key_type == 'cnpj' %}selected{% endif %}>CNPJ</option>
+            <option value="aleatoria" {% if settings.pix_key_type == 'aleatoria' %}selected{% endif %}>Chave aleatória</option>
+          </select>
+          <small class="field-help">Escolha o formato exato da chave para facilitar a leitura do time e do cliente.</small>
+        </label>
+        <label>Chave Pix<input type="text" name="pix_key" value="{{ settings.pix_key }}"></label>
+        <label>Nome do recebedor<input type="text" name="pix_holder_name" value="{{ settings.pix_holder_name }}"></label>
+        <label>Pedido expira em quantos minutos<input type="number" min="1" name="orders_expire_minutes" value="{{ settings.orders_expire_minutes }}"></label>
+        <label class="field-span-2">Aviso para o cliente<textarea name="manual_payment_notice" rows="4">{{ settings.manual_payment_notice }}</textarea></label>
+      </div>
+    </section>
+
+    <section class="editor-section integration-section integration-marketplace" id="mercado-pago">
+      <div class="form-section-header compact">
+        <h2>Mercado Pago da operação</h2>
+        <p>Conecte a conta que vai receber os pedidos do bot. O sistema salva automaticamente as credenciais necessárias para cobrança e webhook.</p>
+      </div>
+      <div class="oauth-connection-card">
+        <div>
+          <strong>{{ 'Conta conectada' if mercadopago_connections.operation.connected else 'Aguardando conexão' }}</strong>
+          <p>
+            {% if mercadopago_connections.operation.connected %}
+              Collector ID {{ mercadopago_connections.operation.collector_user_id or 'não informado' }}{% if mercadopago_connections.operation.connected_at %} • conectado em {{ mercadopago_connections.operation.connected_at }}{% endif %}
+            {% else %}
+              Clique em conectar, faça login no Mercado Pago e volte para o painel com o access token e a public key salvos automaticamente.
+            {% endif %}
+          </p>
+        </div>
+        <div class="oauth-connection-actions">
+          {% if mercadopago_oauth_ready %}
+            <a class="button primary" href="{{ url_for('mercadopago_connect', target='operation') }}">
+              {{ 'Reconectar Mercado Pago' if mercadopago_connections.operation.connected else 'Conectar com Mercado Pago' }}
+            </a>
+          {% else %}
+            <span class="status-pill">Configure MERCADOPAGO_CLIENT_ID, MERCADOPAGO_CLIENT_SECRET e MERCADOPAGO_REDIRECT_URI no servidor</span>
+          {% endif %}
+          {% if mercadopago_connections.operation.connected %}
+            <button type="submit" class="button danger" formaction="{{ url_for('mercadopago_disconnect', target='operation') }}" formmethod="post" formnovalidate>Desconectar</button>
+          {% endif %}
+        </div>
+      </div>
+      <label class="checkline"><input type="checkbox" name="payments_mercadopago_enabled" value="1" {% if settings.payments_mercadopago_enabled in ['1', 'true', 'on'] %}checked{% endif %}> Ativar Mercado Pago</label>
+      <div class="field-grid">
+        <label class="field-span-2">Access token<textarea name="payments_mercadopago_access_token" rows="4">{{ settings.payments_mercadopago_access_token }}</textarea></label>
+        <label>Public key<input type="text" name="payments_mercadopago_public_key" value="{{ settings.payments_mercadopago_public_key }}"></label>
+        <label>Webhook secret<input type="text" name="payments_mercadopago_webhook_secret" value="{{ settings.payments_mercadopago_webhook_secret }}"></label>
+      </div>
+    </section>
+
+    <section class="editor-section integration-section integration-finance" id="efi">
+      <div class="form-section-header compact">
+        <h2>Efí da operação</h2>
+        <p>Use quando quiser Pix automático com credenciais próprias e certificado configurado.</p>
+      </div>
+      <label class="checkline"><input type="checkbox" name="payments_efi_enabled" value="1" {% if settings.payments_efi_enabled in ['1', 'true', 'on'] %}checked{% endif %}> Ativar Efí</label>
+      <div class="field-grid">
+        <label>Client ID<input type="text" name="payments_efi_client_id" value="{{ settings.payments_efi_client_id }}"></label>
+        <label>Pix key da Efí<input type="text" name="payments_efi_pix_key" value="{{ settings.payments_efi_pix_key }}"></label>
+        <label class="field-span-2">Client Secret<textarea name="payments_efi_client_secret" rows="4">{{ settings.payments_efi_client_secret }}</textarea></label>
+        <label class="field-span-2">Caminho do certificado<input type="text" name="payments_efi_certificate_path" value="{{ settings.payments_efi_certificate_path }}"></label>
+      </div>
+      <label class="checkline"><input type="checkbox" name="payments_efi_sandbox" value="1" {% if settings.payments_efi_sandbox in ['1', 'true', 'on'] %}checked{% endif %}> Usar sandbox</label>
+    </section>
+
+    <section class="editor-section integration-section integration-marketplace" id="saas-gateways">
+      <div class="form-section-header compact">
+        <h2>Assinaturas do sistema</h2>
+        <p>Esses gateways recebem o pagamento do plano Pro. O cliente escolhe o provedor, é redirecionado ao checkout do banco e, após a confirmação automática, ganha acesso à central.</p>
+      </div>
+
+      <div class="section-note-grid">
+        <article class="section-note-card">
+          <strong>Quem recebe esse pagamento?</strong>
+          <p>As credenciais abaixo definem a conta que recebe o valor da assinatura do plano Pro no seu sistema.</p>
+        </article>
+        <article class="section-note-card">
+          <strong>Como o cliente compra?</strong>
+          <p>Na página pública de planos, ele escolhe Mercado Pago ou Efí, conclui o pagamento no provedor e volta com o acesso liberado automaticamente.</p>
+        </article>
+      </div>
+
+      <div class="integration-stack">
+        <section class="section-note-card">
+          <strong>Mercado Pago para assinaturas</strong>
+          <p>Conecte a conta que vai receber o plano Pro. O cliente paga, o webhook confirma e a central libera o bot automaticamente.</p>
+          <div class="oauth-connection-card compact">
+            <div>
+              <strong>{{ 'Conta conectada' if mercadopago_connections.saas.connected else 'Aguardando conexão' }}</strong>
+              <p>
+                {% if mercadopago_connections.saas.connected %}
+                  Collector ID {{ mercadopago_connections.saas.collector_user_id or 'não informado' }}{% if mercadopago_connections.saas.connected_at %} • conectado em {{ mercadopago_connections.saas.connected_at }}{% endif %}
+                {% else %}
+                  Use o login do Mercado Pago e deixe o checkout do plano pronto sem preencher credenciais manualmente.
+                {% endif %}
+              </p>
+            </div>
+            <div class="oauth-connection-actions">
+              {% if mercadopago_oauth_ready %}
+                <a class="button primary" href="{{ url_for('mercadopago_connect', target='saas') }}">
+                  {{ 'Reconectar Mercado Pago' if mercadopago_connections.saas.connected else 'Conectar com Mercado Pago' }}
+                </a>
+              {% else %}
+                <span class="status-pill">OAuth do Mercado Pago pendente no servidor</span>
+              {% endif %}
+              {% if mercadopago_connections.saas.connected %}
+                <button type="submit" class="button danger" formaction="{{ url_for('mercadopago_disconnect', target='saas') }}" formmethod="post" formnovalidate>Desconectar</button>
+              {% endif %}
+            </div>
+          </div>
+          <label class="checkline"><input type="checkbox" name="saas_payments_mercadopago_enabled" value="1" {% if settings.saas_payments_mercadopago_enabled in ['1', 'true', 'on'] %}checked{% endif %}> Ativar Mercado Pago para assinaturas</label>
+          <div class="field-grid">
+            <label class="field-span-2">Access token<textarea name="saas_payments_mercadopago_access_token" rows="4">{{ settings.saas_payments_mercadopago_access_token }}</textarea></label>
+            <label>Public key<input type="text" name="saas_payments_mercadopago_public_key" value="{{ settings.saas_payments_mercadopago_public_key }}"></label>
+            <label>Webhook secret<input type="text" name="saas_payments_mercadopago_webhook_secret" value="{{ settings.saas_payments_mercadopago_webhook_secret }}"></label>
+          </div>
+        </section>
+
+        <section class="section-note-card">
+          <strong>Efí para assinaturas</strong>
+          <p>Também permite checkout automático para assinatura, com retorno e notificação integrados ao sistema.</p>
+          <label class="checkline"><input type="checkbox" name="saas_payments_efi_enabled" value="1" {% if settings.saas_payments_efi_enabled in ['1', 'true', 'on'] %}checked{% endif %}> Ativar Efí para assinaturas</label>
+          <div class="field-grid">
+            <label>Client ID<input type="text" name="saas_payments_efi_client_id" value="{{ settings.saas_payments_efi_client_id }}"></label>
+            <label>Usar sandbox
+              <select name="saas_payments_efi_sandbox">
+                <option value="1" {% if settings.saas_payments_efi_sandbox in ['1', 'true', 'on'] %}selected{% endif %}>Sim</option>
+                <option value="0" {% if settings.saas_payments_efi_sandbox not in ['1', 'true', 'on'] %}selected{% endif %}>Não</option>
+              </select>
+            </label>
+            <label class="field-span-2">Client Secret<textarea name="saas_payments_efi_client_secret" rows="4">{{ settings.saas_payments_efi_client_secret }}</textarea></label>
+            <label class="field-span-2">Caminho do certificado<input type="text" name="saas_payments_efi_certificate_path" value="{{ settings.saas_payments_efi_certificate_path }}"></label>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <button type="submit" class="button primary full">Salvar pagamentos</button>
+</form>
+{% endblock %}

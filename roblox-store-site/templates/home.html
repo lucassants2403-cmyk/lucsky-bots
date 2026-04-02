@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block content %}
+{% set primary_plan = plans[0] if plans else None %}
+<section class="hero hero-saas">
+  <div class="hero-copy">
+    <span class="eyebrow">{{ content('hero_eyebrow', 'Sistema de bots para vendas no Discord') }}</span>
+    <h1>{{ hero_title }}</h1>
+    <p>{{ hero_subtitle }}</p>
+    <div class="hero-actions">
+      <a class="button primary" href="{{ url_for('plans') }}">Ver plano</a>
+      <a class="button ghost" href="{{ url_for('login') }}">Entrar com Discord</a>
+    </div>
+    <div class="hero-trust-row">
+      <div class="notice-card compact">
+        <strong>Painel pré-compra + pós-compra</strong>
+        <p>Venda a assinatura no site e entregue uma central completa para cada cliente configurar o próprio bot.</p>
+      </div>
+      <div class="notice-card compact">
+        <strong>Mesma base do seu bot atual</strong>
+        <p>Seu painel principal continua ativo enquanto a estrutura multi-bot cresce ao redor dele.</p>
+      </div>
+    </div>
+  </div>
+  <div class="hero-card hero-card-stack">
+    <div class="hero-panel-grid">
+      <article class="hero-stat-card">
+        <span class="shortcut-kicker">Bots ativos</span>
+        <strong>{{ stats.workspaces }}</strong>
+        <p>instâncias cadastradas nessa central</p>
+      </article>
+      <article class="hero-stat-card">
+        <span class="shortcut-kicker">Painéis</span>
+        <strong>{{ stats.panels }}</strong>
+        <p>embeds prontos para publicar</p>
+      </article>
+      <article class="hero-stat-card">
+        <span class="shortcut-kicker">Pedidos</span>
+        <strong>{{ stats.orders }}</strong>
+        <p>fluxos processados pela automação</p>
+      </article>
+      <article class="hero-stat-card">
+        <span class="shortcut-kicker">Produtos</span>
+        <strong>{{ stats.products }}</strong>
+        <p>itens que alimentam os bots</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow">Como funciona</span>
+      <h2>Um produto único, duas experiências claras</h2>
+    </div>
+  </div>
+  <div class="feature-grid">
+    <article class="shortcut-card admin-shortcut-card">
+      <span class="shortcut-kicker">Pré-compra</span>
+      <strong>Landing, login e plano</strong>
+      <small>O cliente chega no site, vê o plano Pro, entra com Discord e inicia a assinatura com checkout automático.</small>
+    </article>
+    <article class="shortcut-card admin-shortcut-card">
+      <span class="shortcut-kicker">Pós-compra</span>
+      <strong>Central de bots</strong>
+      <small>Depois do acesso liberado, ele configura token, nome, logo, banner e acompanha o estado do próprio bot.</small>
+    </article>
+    <article class="shortcut-card admin-shortcut-card">
+      <span class="shortcut-kicker">Operação</span>
+      <strong>Painel operacional preservado</strong>
+      <small>O owner continua com o mesmo painel robusto para produtos, pedidos, painéis, cupons, pagamentos e Discord.</small>
+    </article>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow">Assinatura</span>
+      <h2>Um plano claro para ativar seu sistema de bots</h2>
+    </div>
+    <a class="button ghost" href="{{ url_for('plans') }}">Ver detalhes do plano</a>
+  </div>
+  {% if primary_plan %}
+    <div class="plan-grid">
+      <article class="plan-card plan-card-highlight">
+        <span class="status-pill highlight">{{ primary_plan.highlight_text or 'Plano principal' }}</span>
+        <h3>{{ primary_plan.name }}</h3>
+        <p>{{ primary_plan.description }}</p>
+        <div class="plan-price">
+          <strong>{{ money(primary_plan.monthly_price) }}</strong>
+          <span>/ mês</span>
+        </div>
+        <ul class="feature-list">
+          {% for feature in primary_plan.feature_list() %}
+            <li>{{ feature }}</li>
+          {% endfor %}
+        </ul>
+        <div class="plan-actions">
+          <a class="button primary full" href="{{ url_for('login') }}">Entrar para assinar</a>
+        </div>
+      </article>
+    </div>
+  {% endif %}
+</section>
+
+<section class="section">
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow">Fluxo do produto</span>
+      <h2>Do bot próprio do cliente até a venda no Discord</h2>
+    </div>
+  </div>
+  <div class="category-grid">
+    <article class="category-card">
+      <strong>1. Cliente entra com Discord</strong>
+      <p>A autenticação acontece pela conta Discord do próprio usuário, sem senha separada para decorar.</p>
+    </article>
+    <article class="category-card">
+      <strong>2. Assina e libera a central</strong>
+      <p>Depois da assinatura, ele passa a enxergar a central de bots e escolhe a instância que vai configurar.</p>
+    </article>
+    <article class="category-card">
+      <strong>3. Configura o próprio bot</strong>
+      <p>Token, nome, logo, banner, canais e identidade visual ficam organizados em uma experiência de painel SaaS.</p>
+    </article>
+    <article class="category-card">
+      <strong>4. Vende com o fluxo pronto</strong>
+      <p>Seu sistema continua entregando painéis, carrinhos privados, pagamentos, entrega manual e feedback no Discord.</p>
+    </article>
+  </div>
+</section>
+{% endblock %}

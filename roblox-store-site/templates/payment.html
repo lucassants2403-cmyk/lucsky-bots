@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-header page-header-wide">
+  <span class="eyebrow">{{ content('payment_eyebrow', 'Pagamento') }}</span>
+  <h1>Pedido {{ order.payment_reference }}</h1>
+  <p>{{ content('payment_subtitle', 'Compartilhe o link, copie o Pix ou escaneie o QR Code. A aprovação será feita manualmente pela equipe.') }}</p>
+</section>
+
+<div class="payment-layout">
+  <div class="payment-card">
+    <h2>Resumo do pagamento</h2>
+    <p><strong>Status atual:</strong> {{ order_status_label(order.status) }}</p>
+    <p><strong>Total:</strong> {{ money(order.total_amount) }}</p>
+    <p><strong>Gateway escolhido:</strong> {{ order.payment_method }}</p>
+    <p><strong>Expiração operacional:</strong> {{ expire_minutes }} minutos</p>
+    <p><strong>Link do pedido:</strong> <a href="{{ payment_link }}">{{ payment_link }}</a></p>
+    {% if order.payment_ticket_url %}
+      <p><strong>Link do provedor:</strong> <a href="{{ order.payment_ticket_url }}" target="_blank" rel="noopener noreferrer">{{ order.payment_ticket_url }}</a></p>
+    {% endif %}
+    <div class="notice-card">
+      <strong>Aviso ao cliente</strong>
+      <p>{{ manual_payment_notice }}</p>
+      <p>Mesmo com pagamento aprovado, o pedido só será finalizado após entrega manual e aprovação da equipe.</p>
+    </div>
+    {% if payload %}
+      <label>Copia e cola Pix
+        <textarea rows="6" readonly>{{ payload }}</textarea>
+      </label>
+    {% else %}
+      <div class="notice-card warning">
+        <strong>Pix ainda não configurado</strong>
+        <p>O owner precisa cadastrar a chave Pix no painel critico para gerar o QR Code real.</p>
+      </div>
+    {% endif %}
+    <p><strong>Chave atual:</strong> {{ pix_key or 'Não configurada' }}</p>
+  </div>
+
+  <div class="qr-card">
+    <h2>QR Code</h2>
+    {% if qr_code_uri %}
+      <img src="{{ qr_code_uri }}" alt="QR Code Pix">
+    {% else %}
+      <div class="empty-qr">QR Code indisponivel ate configurar a chave Pix.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

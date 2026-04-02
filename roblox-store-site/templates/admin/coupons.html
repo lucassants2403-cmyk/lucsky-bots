@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-header page-header-wide">
+  <span class="eyebrow">Cupons</span>
+  <h1>Descontos da operação</h1>
+  <p>Gerencie códigos promocionais com validade, limite de uso e regras claras para o time e para o cliente.</p>
+</section>
+
+<section class="stats-grid">
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Cupons</span>
+    <strong>{{ coupons|length }}</strong>
+    <small>{{ 'cupom cadastrado' if coupons|length == 1 else 'cupons cadastrados' }}</small>
+  </article>
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Ativos</span>
+    <strong>{{ coupons|selectattr('is_active')|list|length }}</strong>
+    <small>cupons liberados para uso</small>
+  </article>
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Pausados</span>
+    <strong>{{ coupons|rejectattr('is_active')|list|length }}</strong>
+    <small>cupons fora de circulação</small>
+  </article>
+</section>
+
+<section class="management-stack">
+  <div class="listing-card">
+    <div class="listing-card-header">
+      <div class="form-section-header compact">
+        <h2>Cupons cadastrados</h2>
+        <p>Edite regras e disponibilidade sem perder o histórico de uso já registrado no painel.</p>
+      </div>
+      <details class="creation-drawer">
+        <summary class="creation-trigger">
+          <div>
+            <strong>Criar novo cupom</strong>
+            <small>Abra o formulário só quando quiser adicionar um novo desconto.</small>
+          </div>
+        </summary>
+        <div class="creation-panel">
+          <form method="post" class="form-card">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="form-section-header">
+              <span class="eyebrow">Novo cupom</span>
+              <h2>Criar cupom</h2>
+              <p>Defina o código, o desconto e as restrições sem deixar a operação dependente de ajustes manuais no Discord.</p>
+            </div>
+            <div class="field-grid">
+              <label>Nome interno
+                <input type="text" name="name" required>
+              </label>
+              <label>Código
+                <input type="text" name="code" required>
+                <small class="field-help">Esse é o texto que o cliente vai digitar no carrinho.</small>
+              </label>
+              <label>Tipo
+                <select name="discount_type">
+                  <option value="percent">Porcentagem</option>
+                  <option value="fixed">Valor fixo</option>
+                </select>
+              </label>
+              <label>Valor do desconto
+                <input type="number" step="0.01" min="0" name="discount_value" required>
+              </label>
+              <label>Valor mínimo
+                <input type="number" step="0.01" min="0" name="minimum_amount" value="0">
+              </label>
+              <label>Limite total de usos
+                <input type="number" min="0" name="usage_limit" value="0">
+              </label>
+              <label>Limite por usuário
+                <input type="number" min="1" name="per_user_limit" value="1">
+              </label>
+              <label>Começa em
+                <input type="datetime-local" name="starts_at">
+              </label>
+              <label>Expira em
+                <input type="datetime-local" name="expires_at">
+              </label>
+              <label class="field-span-2">Aplicação
+                <input type="text" name="applies_to" value="all" placeholder="all, painel:sailor-piece, produto:123">
+                <small class="field-help">Use <code>all</code> para todo o sistema ou restrinja por painel/produto.</small>
+              </label>
+            </div>
+            <label class="checkline"><input type="checkbox" name="is_active" checked> Cupom ativo</label>
+            <button type="submit" class="button primary full">Criar cupom</button>
+          </form>
+        </div>
+      </details>
+    </div>
+    {% if coupons %}
+      {% for coupon in coupons %}
+        <details class="editable-card">
+          <summary>
+            <div class="summary-main">
+              <strong>{{ coupon.code }}</strong>
+              <small>{{ coupon.name }}</small>
+            </div>
+            <div class="summary-aside">
+              <span class="status-badge {{ 'success-badge' if coupon.is_active else 'muted-badge' }}">
+                {{ 'Ativo' if coupon.is_active else 'Pausado' }}
+              </span>
+              <span class="status-badge muted-badge">
+                {{ coupon.discount_value }}{{ '%' if coupon.discount_type == 'percent' else '' }}
+              </span>
+            </div>
+          </summary>
+          <form method="post" action="{{ url_for('admin_coupon_edit', coupon_id=coupon.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="field-grid">
+              <label>Nome interno
+                <input type="text" name="name" value="{{ coupon.name }}">
+              </label>
+              <label>Código
+                <input type="text" name="code" value="{{ coupon.code }}">
+              </label>
+              <label>Tipo
+                <select name="discount_type">
+                  <option value="percent" {% if coupon.discount_type == 'percent' %}selected{% endif %}>Porcentagem</option>
+                  <option value="fixed" {% if coupon.discount_type == 'fixed' %}selected{% endif %}>Valor fixo</option>
+                </select>
+              </label>
+              <label>Valor do desconto
+                <input type="number" step="0.01" min="0" name="discount_value" value="{{ coupon.discount_value }}">
+              </label>
+              <label>Valor mínimo
+                <input type="number" step="0.01" min="0" name="minimum_amount" value="{{ coupon.minimum_amount }}">
+              </label>
+              <label>Limite total de usos
+                <input type="number" min="0" name="usage_limit" value="{{ coupon.usage_limit }}">
+              </label>
+              <label>Limite por usuário
+                <input type="number" min="1" name="per_user_limit" value="{{ coupon.per_user_limit }}">
+              </label>
+              <label>Começa em
+                <input type="datetime-local" name="starts_at" value="{{ coupon.starts_at.strftime('%Y-%m-%dT%H:%M') if coupon.starts_at else '' }}">
+              </label>
+              <label>Expira em
+                <input type="datetime-local" name="expires_at" value="{{ coupon.expires_at.strftime('%Y-%m-%dT%H:%M') if coupon.expires_at else '' }}">
+              </label>
+              <label class="field-span-2">Aplicação
+                <input type="text" name="applies_to" value="{{ coupon.applies_to }}">
+              </label>
+            </div>
+            <label class="checkline"><input type="checkbox" name="is_active" {% if coupon.is_active %}checked{% endif %}> Cupom ativo</label>
+            <button type="submit" class="button mini">Salvar cupom</button>
+          </form>
+        </details>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">
+        <strong>Nenhum cupom criado ainda</strong>
+        <p>Crie o primeiro cupom para oferecer descontos controlados dentro do fluxo do bot.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

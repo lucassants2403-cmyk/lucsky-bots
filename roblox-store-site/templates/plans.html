@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block content %}
+{% set plan = plans[0] if plans else None %}
+<section class="page-header page-header-wide">
+  <span class="eyebrow">Assinaturas</span>
+  <h1>Um plano único para liberar sua central de bots</h1>
+  <p>Assine o plano Pro, faça o pagamento no app ou site do provedor e entre direto na sua central para configurar token, identidade visual e operação completa no Discord.</p>
+</section>
+
+<section class="metrics-strip">
+  <article class="surface-card metric-card">
+    <span class="shortcut-kicker">Plano Pro</span>
+    <strong>{{ money(plan.monthly_price) if plan else 'R$ 14,99' }}</strong>
+    <p>mensalidade única da plataforma</p>
+  </article>
+  <article class="surface-card metric-card">
+    <span class="shortcut-kicker">Bots</span>
+    <strong>{{ stats.bots }}</strong>
+    <p>instâncias cadastradas no sistema</p>
+  </article>
+  <article class="surface-card metric-card">
+    <span class="shortcut-kicker">Pedidos</span>
+    <strong>{{ stats.orders }}</strong>
+    <p>fluxos já processados pela operação</p>
+  </article>
+</section>
+
+{% if plan %}
+  <section class="section">
+    <div class="plan-grid">
+      <article class="plan-card plan-card-highlight">
+        <span class="status-pill highlight">{{ plan.highlight_text or 'Plano principal' }}</span>
+        <h3>{{ plan.name }}</h3>
+        <p>{{ plan.description }}</p>
+        <div class="plan-price">
+          <strong>{{ money(plan.monthly_price) }}</strong>
+          <span>/ mês</span>
+        </div>
+        <ul class="feature-list">
+          {% for feature in plan.feature_list() %}
+            <li>{{ feature }}</li>
+          {% endfor %}
+        </ul>
+
+        {% if current_user.is_authenticated %}
+          <div class="plan-provider-grid">
+            {% for provider in enabled_platform_providers %}
+              <form method="post" action="{{ url_for('create_workspace') }}">
+                <input type="hidden" name="plan_id" value="{{ plan.id }}">
+                <input type="hidden" name="workspace_name" value="{{ plan.name }} Bot">
+                <input type="hidden" name="provider" value="{{ provider }}">
+                <button class="button primary full" type="submit">
+                  Assinar com {{ 'Mercado Pago' if provider == 'mercadopago' else 'Efí' }}
+                </button>
+              </form>
+            {% else %}
+              <div class="notice-card compact-notice">
+                <strong>Assinatura indisponível no momento</strong>
+                <p>O owner ainda não configurou um gateway automático para receber novos pagamentos.</p>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="plan-actions">
+            <a class="button primary full" href="{{ url_for('login') }}">Entrar para assinar</a>
+          </div>
+        {% endif %}
+      </article>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

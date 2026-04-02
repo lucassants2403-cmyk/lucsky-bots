@@ -1,0 +1,748 @@
+{% extends "base.html" %}
+{% macro panel_product_row(product, linked_item=None, default_order=0, panel_id=None) %}
+  <div
+    class="panel-product-row {% if linked_item %}is-linked{% else %}is-unlinked{% endif %}"
+    {% if linked_item %}draggable="true"{% endif %}
+    data-sort-row
+    data-product-row
+    data-linked="{{ '1' if linked_item else '0' }}"
+    data-product-name="{{ product.name|lower }}"
+    data-product-search="{{ (product.name ~ ' ' ~ product.category.name ~ ' estoque ' ~ product.stock)|lower }}"
+  >
+    <label class="panel-product-toggle">
+      <input type="checkbox" name="product_ids" value="{{ product.id }}" {% if linked_item %}checked{% endif %}>
+      <div class="panel-product-copy">
+        <strong>{{ product.name }}</strong>
+        <small>{{ product.category.name }} | {{ money(product.price) }}</small>
+      </div>
+    </label>
+    <div class="sort-order-cell">
+      <span class="drag-handle" {% if linked_item %}title="Arraste para reordenar"{% endif %}>::</span>
+      <input type="number" name="sort_order_{{ product.id }}" value="{{ default_order }}" min="0" placeholder="Ordem" data-sort-order>
+    </div>
+    <input type="text" class="panel-product-label-input" name="label_override_{{ product.id }}" value="{{ linked_item.label_override if linked_item else '' }}" placeholder="Rótulo opcional">
+    <input type="text" class="panel-product-emoji-input" name="emoji_{{ product.id }}" value="{{ linked_item.emoji if linked_item else '' }}" placeholder="Emoji" maxlength="20">
+    <div class="panel-product-status">
+      <span class="status-badge {{ 'success-badge' if product.stock > 0 else 'muted-badge' }}">
+        {{ 'Estoque ' ~ product.stock if product.stock > 0 else 'Sem estoque' }}
+      </span>
+      {% if linked_item %}
+        <button type="submit" class="button mini" data-linked-remove-button formaction="{{ url_for('admin_panel_item_remove', panel_id=panel_id, item_id=linked_item.id) }}" formmethod="post">Remover</button>
+      {% endif %}
+    </div>
+  </div>
+{% endmacro %}
+{% block content %}
+<section class="page-header page-header-wide">
+  <span class="eyebrow">Painéis</span>
+  <h1>Painéis de venda do bot</h1>
+  <p>Monte embeds mais bonitos, organize os produtos por painel e publique no canal certo sem precisar copiar IDs manualmente.</p>
+</section>
+
+<section class="stats-grid panel-stats-grid">
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Visão geral</span>
+    <strong>{{ panels|length }}</strong>
+    <small>{{ 'painel cadastrado' if panels|length == 1 else 'painéis cadastrados' }}</small>
+  </article>
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Catálogo</span>
+    <strong>{{ products|length }}</strong>
+    <small>{{ 'produto disponível para vincular' if products|length == 1 else 'produtos disponíveis para vincular' }}</small>
+  </article>
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Integração</span>
+    <strong>{{ 'Bot pronto' if discord_bot_ready else 'Bot pendente' }}</strong>
+    <small>{{ 'Servidores e canais podem ser carregados automaticamente.' if discord_bot_ready else 'Configure o token do bot para listar servidores e canais.' }}</small>
+  </article>
+</section>
+
+{% if not discord_bot_ready %}
+  <div class="notice-card compact-notice">
+    <strong>Lista de canais indisponível no momento</strong>
+    <p>O painel continua funcional, mas a busca automática de servidores e canais só aparece quando o token do bot está configurado no ambiente.</p>
+  </div>
+{% endif %}
+
+<section class="management-stack">
+  <details class="creation-drawer">
+    <summary class="creation-trigger">
+      <div>
+        <strong>Criar novo painel</strong>
+        <small>Abra o editor completo só quando quiser montar um painel novo do zero.</small>
+      </div>
+    </summary>
+    <div class="creation-panel">
+      <form method="post" class="form-card panel-builder-form" enctype="multipart/form-data" data-panel-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <div class="form-section-header">
+      <span class="eyebrow">Novo painel</span>
+      <h2>Montar um painel do zero</h2>
+      <p>Preencha o essencial primeiro, depois escolha os produtos e o canal de publicação. O preview ao lado acompanha sua edição.</p>
+    </div>
+
+    <section class="editor-section">
+      <div class="form-section-header compact">
+        <h3>Identidade do painel</h3>
+        <p>Esses campos ajudam você a localizar o painel no admin e manter tudo organizado.</p>
+      </div>
+      <div class="field-grid">
+        <label>Nome do painel
+          <input type="text" name="name" required placeholder="Painel principal">
+        </label>
+        <label>Slug
+          <input type="text" name="slug" placeholder="painel-principal">
+        </label>
+        <label class="field-span-2">Descrição interna
+          <textarea name="description" rows="3" placeholder="Use esse texto para resumir o objetivo do painel no admin."></textarea>
+        </label>
+      </div>
+    </section>
+
+    <section class="editor-section">
+      <div class="form-section-header compact">
+        <h3>Embed e aparência</h3>
+        <p>Defina título, texto principal, cor e rodapé. Isso aparece no Discord para o cliente final.</p>
+      </div>
+      <div class="field-grid">
+        <label class="field-span-2">Título do embed
+          <input type="text" name="embed_title" placeholder="LucSky Store - Painel principal" data-preview-source="title">
+        </label>
+        <label class="field-span-2">Texto principal do embed
+          <textarea name="embed_body" rows="5" placeholder="Mensagem principal que aparece no embed do painel." data-preview-source="body"></textarea>
+        </label>
+        <label>Cor do embed
+          <input type="text" name="embed_color" value="#7C5CFF" placeholder="#7C5CFF" data-preview-source="color">
+        </label>
+        <label>Rodapé do embed
+          <input type="text" name="embed_footer" placeholder="Painel de vendas automático" data-preview-source="footer">
+        </label>
+      </div>
+
+      <div class="panel-preview-card" data-preview-root>
+        <span class="eyebrow">Preview rápido</span>
+        <div class="panel-preview-embed" data-preview-color="#7C5CFF">
+          <strong data-preview-title>LucSky Store - Painel principal</strong>
+          <p data-preview-body>Mensagem principal que aparece no embed do painel.</p>
+          <small data-preview-footer>Painel de vendas automático</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="editor-section">
+      <div class="form-section-header compact">
+        <h3>Logo e banner</h3>
+        <p>Você pode usar upload ou link direto. Se preencher os dois, o upload tem prioridade.</p>
+      </div>
+      <div class="field-grid">
+        <label>Logo do painel (upload)
+          <input type="file" name="logo_file" accept=".png,.jpg,.jpeg,.webp,.gif">
+        </label>
+        <label>Logo do painel (link)
+          <input type="url" name="logo_url" placeholder="https://exemplo.com/logo.png">
+        </label>
+        <label>Banner do painel (upload)
+          <input type="file" name="banner_file" accept=".png,.jpg,.jpeg,.webp,.gif">
+        </label>
+        <label>Banner do painel (link)
+          <input type="url" name="banner_url" placeholder="https://exemplo.com/banner.png">
+        </label>
+      </div>
+    </section>
+
+    <section class="editor-section">
+      <div class="form-section-header compact">
+        <h3>Publicação no Discord</h3>
+        <p>Escolha onde esse painel vai ficar pronto para publicar. O bot usa essas informações para a fila de envio.</p>
+      </div>
+      <div class="field-grid">
+        <label>Servidor do Discord
+          <select name="discord_guild_id" data-guild-select data-channel-target="new-panel-channel" {% if not discord_guilds %}disabled{% endif %}>
+            <option value="">Selecione um servidor</option>
+            {% for guild in discord_guilds %}
+              <option value="{{ guild.id }}">{{ guild.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Canal de publicação
+          <select name="discord_channel_id" id="new-panel-channel" data-channel-select {% if not discord_guilds %}disabled{% endif %}>
+            <option value="">Selecione primeiro um servidor</option>
+          </select>
+        </label>
+      </div>
+      <label class="checkline"><input type="checkbox" name="is_active" checked> Painel ativo para publicação</label>
+    </section>
+
+    <section class="editor-section">
+      <div class="form-section-header compact">
+        <h3>Produtos do painel</h3>
+        <p>Selecione os produtos, ajuste a ordem e personalize o rótulo ou emoji de cada item.</p>
+      </div>
+
+      <label>Buscar produto
+        <input type="text" placeholder="Filtrar por nome, categoria ou estoque" data-product-filter-input>
+      </label>
+
+      <div class="panel-product-groups" data-panel-product-groups>
+        <section class="panel-product-group">
+          <div class="panel-product-group-header">
+            <div>
+              <strong>Produtos vinculados</strong>
+              <small>Esses itens vão aparecer no painel e podem ser reordenados.</small>
+            </div>
+            <span class="status-badge success-badge" data-linked-count>0 vinculados</span>
+          </div>
+          <div class="listing-card nested-card panel-product-picker sortable-panel-list panel-product-list" data-linked-products data-sortable-panel></div>
+          <div class="panel-product-empty" data-linked-empty>Nenhum produto vinculado ainda.</div>
+        </section>
+
+        <section class="panel-product-group">
+          <div class="panel-product-group-header">
+            <div>
+              <strong>Produtos não vinculados</strong>
+              <small>Marque a caixa para mover o produto para o painel.</small>
+            </div>
+            <span class="status-badge muted-badge" data-unlinked-count>{{ products|length }} disponíveis</span>
+          </div>
+          <div class="listing-card nested-card panel-product-picker panel-product-list" data-unlinked-products>
+            {% for product in products %}
+              {{ panel_product_row(product, None, loop.index0) }}
+            {% endfor %}
+          </div>
+          <div class="panel-product-empty" data-unlinked-empty hidden>Nenhum produto disponível fora do painel.</div>
+        </section>
+      </div>
+    </section>
+
+        <button type="submit" class="button primary full">Criar painel</button>
+      </form>
+    </div>
+  </details>
+
+  <div class="listing-card panel-library">
+    <div class="form-section-header compact">
+      <span class="eyebrow">Biblioteca</span>
+      <h2>Painéis cadastrados</h2>
+      <p>Edite, publique, reorganize os itens e acompanhe rapidamente o status da última publicação.</p>
+    </div>
+
+    {% if panels %}
+      {% for panel in panels %}
+        {% set latest_job = latest_jobs.get(panel.id) %}
+        <details class="editable-card panel-library-card">
+          <summary>
+            <div class="summary-main">
+              <strong>{{ panel.name }}</strong>
+              <small>{{ panel.slug }} | {{ panel.items|length }} {{ 'produto' if panel.items|length == 1 else 'produtos' }}</small>
+            </div>
+            <div class="summary-aside">
+              <span class="status-badge {{ 'success-badge' if panel.is_active else 'muted-badge' }}">
+                {{ 'Ativo' if panel.is_active else 'Pausado' }}
+              </span>
+              {% if latest_job %}
+                <span class="status-badge">{{ latest_job.status|capitalize }}</span>
+              {% endif %}
+            </div>
+          </summary>
+
+          <form method="post" action="{{ url_for('admin_panel_edit', panel_id=panel.id) }}" enctype="multipart/form-data" class="panel-edit-form" data-panel-form>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <section class="editor-section">
+              <div class="form-section-header compact">
+                <h3>Resumo do painel</h3>
+                <p>Atualize a identidade, o texto e os assets sem perder a configuração de publicação.</p>
+              </div>
+
+              <div class="field-grid">
+                <label>Nome do painel
+                  <input type="text" name="name" value="{{ panel.name }}">
+                </label>
+                <label>Slug
+                  <input type="text" name="slug" value="{{ panel.slug }}">
+                </label>
+                <label class="field-span-2">Descrição interna
+                  <textarea name="description" rows="3">{{ panel.description }}</textarea>
+                </label>
+                <label class="field-span-2">Título do embed
+                  <input type="text" name="embed_title" value="{{ panel.embed_title }}" data-preview-source="title">
+                </label>
+                <label class="field-span-2">Texto principal do embed
+                  <textarea name="embed_body" rows="5" data-preview-source="body">{{ panel.embed_body }}</textarea>
+                </label>
+                <label>Cor do embed
+                  <input type="text" name="embed_color" value="{{ panel.embed_color }}" data-preview-source="color">
+                </label>
+                <label>Rodapé do embed
+                  <input type="text" name="embed_footer" value="{{ panel.embed_footer }}" data-preview-source="footer">
+                </label>
+              </div>
+
+              <div class="panel-preview-card" data-preview-root>
+                <span class="eyebrow">Preview do embed</span>
+                <div class="panel-preview-embed" data-preview-color="{{ panel.embed_color or '#7C5CFF' }}">
+                  <strong data-preview-title>{{ panel.embed_title or panel.name }}</strong>
+                  <p data-preview-body>{{ panel.embed_body or panel.description or 'Mensagem principal do embed ainda não configurada.' }}</p>
+                  <small data-preview-footer>{{ panel.embed_footer or 'Painel de vendas automático' }}</small>
+                </div>
+              </div>
+            </section>
+
+            <section class="editor-section">
+              <div class="form-section-header compact">
+                <h3>Assets e publicação</h3>
+                <p>Use upload ou link direto. Se quiser remover algum asset, marque a opção antes de salvar.</p>
+              </div>
+
+              <div class="field-grid">
+                <label>Logo do painel (upload)
+                  <input type="file" name="logo_file" accept=".png,.jpg,.jpeg,.webp,.gif">
+                </label>
+                <label>Logo do painel (link)
+                  <input type="url" name="logo_url" value="{{ normalize_asset_url(panel.logo_path) or '' }}" placeholder="https://exemplo.com/logo.png">
+                </label>
+                <label>Banner do painel (upload)
+                  <input type="file" name="banner_file" accept=".png,.jpg,.jpeg,.webp,.gif">
+                </label>
+                <label>Banner do painel (link)
+                  <input type="url" name="banner_url" value="{{ normalize_asset_url(panel.banner_path) or '' }}" placeholder="https://exemplo.com/banner.png">
+                </label>
+              </div>
+
+              <div class="panel-asset-grid">
+                {% if panel.logo_path %}
+                  {% set current_logo_src = asset_src(panel.logo_path) %}
+                  <div class="panel-asset-box">
+                    <span class="eyebrow">Logo atual</span>
+                    <div class="panel-asset-preview">
+                      <img src="{{ current_logo_src }}" alt="Logo do painel {{ panel.name }}" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.panel-asset-preview').classList.add('is-broken'); this.hidden = true;">
+                      <span class="panel-asset-fallback">Não foi possível carregar a logo neste preview.</span>
+                    </div>
+                    <a class="button ghost mini" href="{{ current_logo_src }}" target="_blank" rel="noreferrer">Abrir imagem</a>
+                    <label class="checkline"><input type="checkbox" name="clear_logo_path"> Remover logo atual</label>
+                  </div>
+                {% endif %}
+                {% if panel.banner_path %}
+                  {% set current_banner_src = asset_src(panel.banner_path) %}
+                  <div class="panel-asset-box">
+                    <span class="eyebrow">Banner atual</span>
+                    <div class="panel-asset-preview">
+                      <img src="{{ current_banner_src }}" alt="Banner do painel {{ panel.name }}" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.panel-asset-preview').classList.add('is-broken'); this.hidden = true;">
+                      <span class="panel-asset-fallback">Não foi possível carregar o banner neste preview.</span>
+                    </div>
+                    <a class="button ghost mini" href="{{ current_banner_src }}" target="_blank" rel="noreferrer">Abrir imagem</a>
+                    <label class="checkline"><input type="checkbox" name="clear_banner_path"> Remover banner atual</label>
+                  </div>
+                {% endif %}
+              </div>
+
+              <div class="field-grid">
+                <label>Servidor do Discord
+                  <select name="discord_guild_id" data-guild-select data-channel-target="panel-channel-{{ panel.id }}" {% if not discord_guilds %}disabled{% endif %}>
+                    <option value="">Selecione um servidor</option>
+                    {% for guild in discord_guilds %}
+                      <option value="{{ guild.id }}" {% if guild.id == panel.discord_guild_id %}selected{% endif %}>{{ guild.name }}</option>
+                    {% endfor %}
+                  </select>
+                </label>
+                <label>Canal de publicação
+                  <select name="discord_channel_id" id="panel-channel-{{ panel.id }}" data-channel-select data-selected-channel="{{ panel.discord_channel_id }}" {% if not discord_guilds %}disabled{% endif %}>
+                    <option value="">{{ 'Carregando canais...' if panel.discord_guild_id else 'Selecione primeiro um servidor' }}</option>
+                  </select>
+                </label>
+              </div>
+
+              <label class="checkline"><input type="checkbox" name="is_active" {% if panel.is_active %}checked{% endif %}> Painel ativo para publicação</label>
+
+              {% if latest_job %}
+                <div class="notice-card panel-publish-status">
+                  <strong>Última publicação</strong>
+                  <div class="definition-grid">
+                    <div>
+                      <span class="field-label">Status</span>
+                      <strong>{{ latest_job.status|capitalize }}</strong>
+                    </div>
+                    <div>
+                      <span class="field-label">Canal</span>
+                        <strong>{{ latest_job.channel_id or 'Não definido' }}</strong>
+                    </div>
+                    <div>
+                      <span class="field-label">Mensagem</span>
+                        <strong>{{ latest_job.published_message_id or 'Aguardando envio' }}</strong>
+                    </div>
+                    <div>
+                      <span class="field-label">Erro</span>
+                      <strong>{{ latest_job.error_message or 'Nenhum erro registrado' }}</strong>
+                    </div>
+                  </div>
+                </div>
+              {% endif %}
+            </section>
+
+            <section class="editor-section">
+              <div class="form-section-header compact">
+                <h3>Produtos vinculados</h3>
+                <p>Reordene por arrastar, troque emoji, ajuste rótulo e remova produtos sem apagar o cadastro do item.</p>
+              </div>
+
+              <label>Buscar produto
+                <input type="text" placeholder="Filtrar por nome, categoria ou estoque" data-product-filter-input>
+              </label>
+
+              <div class="panel-product-groups" data-panel-product-groups>
+                <section class="panel-product-group">
+                  <div class="panel-product-group-header">
+                    <div>
+                      <strong>Produtos vinculados</strong>
+                      <small>Esses itens aparecem no painel e podem ser reorganizados.</small>
+                    </div>
+                    <span class="status-badge success-badge" data-linked-count>{{ panel.items|length }} vinculados</span>
+                  </div>
+                  <div class="listing-card nested-card panel-product-picker sortable-panel-list panel-product-list" data-linked-products data-sortable-panel>
+                    {% for product in products %}
+                      {% set linked_item = panel.items | selectattr('product_id', 'equalto', product.id) | list | first %}
+                      {% if linked_item %}
+                        {{ panel_product_row(product, linked_item, linked_item.sort_order, panel.id) }}
+                      {% endif %}
+                    {% endfor %}
+                  </div>
+                  <div class="panel-product-empty" data-linked-empty {% if panel.items %}hidden{% endif %}>Nenhum produto vinculado ainda.</div>
+                </section>
+
+                <section class="panel-product-group">
+                  <div class="panel-product-group-header">
+                    <div>
+                      <strong>Produtos não vinculados</strong>
+                      <small>Itens disponíveis para adicionar ao painel quando quiser.</small>
+                    </div>
+                    <span class="status-badge muted-badge" data-unlinked-count>{{ products|length - panel.items|length }} disponíveis</span>
+                  </div>
+                  <div class="listing-card nested-card panel-product-picker panel-product-list" data-unlinked-products>
+                    {% for product in products %}
+                      {% set linked_item = panel.items | selectattr('product_id', 'equalto', product.id) | list | first %}
+                      {% if not linked_item %}
+                        {{ panel_product_row(product, None, loop.index0) }}
+                      {% endif %}
+                    {% endfor %}
+                  </div>
+                  <div class="panel-product-empty" data-unlinked-empty {% if products|length - panel.items|length > 0 %}hidden{% endif %}>Todos os produtos disponíveis já estão vinculados.</div>
+                </section>
+              </div>
+            </section>
+
+            <div class="card-actions">
+              <button type="submit" class="button mini primary">Salvar painel</button>
+            </div>
+          </form>
+
+          <div class="card-actions panel-action-row">
+            <form method="post" action="{{ url_for('admin_panel_publish', panel_id=panel.id) }}" class="inline-form compact-form" data-publish-form>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input type="hidden" name="discord_guild_id" value="{{ panel.discord_guild_id }}" data-publish-guild>
+              <input type="hidden" name="discord_channel_id" value="{{ panel.discord_channel_id }}" data-publish-channel>
+              <button type="submit" class="button primary mini">Publicar pelo bot</button>
+            </form>
+            <form method="post" action="{{ url_for('admin_panel_delete', panel_id=panel.id) }}" class="inline-form compact-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="button danger mini">Apagar painel</button>
+            </form>
+          </div>
+        </details>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">
+        <strong>Nenhum painel cadastrado ainda</strong>
+        <p>Crie o primeiro painel ao lado e use a publicação pelo bot para enviar tudo direto ao Discord.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<script>
+  const updatePanelPreview = (form) => {
+    const previewRoot = form.querySelector('[data-preview-root]');
+    if (!previewRoot) {
+      return;
+    }
+
+    const titleInput = form.querySelector('[data-preview-source="title"]');
+    const bodyInput = form.querySelector('[data-preview-source="body"]');
+    const footerInput = form.querySelector('[data-preview-source="footer"]');
+    const colorInput = form.querySelector('[data-preview-source="color"]');
+
+    const titleNode = previewRoot.querySelector('[data-preview-title]');
+    const bodyNode = previewRoot.querySelector('[data-preview-body]');
+    const footerNode = previewRoot.querySelector('[data-preview-footer]');
+    const embedNode = previewRoot.querySelector('.panel-preview-embed');
+
+    if (titleNode && titleInput) {
+      titleNode.textContent = titleInput.value.trim() || 'LucSky Store - Painel principal';
+    }
+    if (bodyNode && bodyInput) {
+      bodyNode.textContent = bodyInput.value.trim() || 'Mensagem principal que aparece no embed do painel.';
+    }
+    if (footerNode && footerInput) {
+      footerNode.textContent = footerInput.value.trim() || 'Painel de vendas automático';
+    }
+    if (embedNode && colorInput) {
+      const rawColor = colorInput.value.trim() || '#7C5CFF';
+      const color = /^#[0-9A-Fa-f]{6}$/.test(rawColor) ? rawColor : '#7C5CFF';
+      embedNode.style.setProperty('--panel-preview-color', color);
+    }
+  };
+
+  document.querySelectorAll('[data-panel-form]').forEach((form) => {
+    form.querySelectorAll('[data-preview-source]').forEach((input) => {
+      input.addEventListener('input', () => updatePanelPreview(form));
+    });
+    updatePanelPreview(form);
+  });
+
+  document.querySelectorAll('[data-product-filter-input]').forEach((input) => {
+    input.addEventListener('input', () => {
+      const form = input.closest('form');
+      const groupRoot = form ? form.querySelector('[data-panel-product-groups]') : null;
+      if (!groupRoot) {
+        return;
+      }
+      const term = input.value.trim().toLowerCase();
+      groupRoot.querySelectorAll('[data-product-row]').forEach((row) => {
+        const haystack = row.dataset.productSearch || '';
+        row.style.display = !term || haystack.includes(term) ? '' : 'none';
+      });
+    });
+  });
+
+  document.querySelectorAll('[data-panel-product-groups]').forEach((groupRoot) => {
+    const linkedContainer = groupRoot.querySelector('[data-linked-products]');
+    const unlinkedContainer = groupRoot.querySelector('[data-unlinked-products]');
+    if (!linkedContainer || !unlinkedContainer) {
+      return;
+    }
+
+    let dragging = null;
+    const getAllRows = () => Array.from(groupRoot.querySelectorAll('[data-product-row]'));
+    const getLinkedRows = () => Array.from(linkedContainer.querySelectorAll('[data-product-row]'));
+    const getUnlinkedRows = () => Array.from(unlinkedContainer.querySelectorAll('[data-product-row]'));
+
+    const updateCounts = () => {
+      const linkedCount = groupRoot.querySelector('[data-linked-count]');
+      const unlinkedCount = groupRoot.querySelector('[data-unlinked-count]');
+      const linkedEmpty = groupRoot.querySelector('[data-linked-empty]');
+      const unlinkedEmpty = groupRoot.querySelector('[data-unlinked-empty]');
+
+      const linkedRows = getLinkedRows();
+      const unlinkedRows = getUnlinkedRows();
+
+      if (linkedCount) {
+        linkedCount.textContent = `${linkedRows.length} ${linkedRows.length === 1 ? 'vinculado' : 'vinculados'}`;
+      }
+      if (unlinkedCount) {
+        unlinkedCount.textContent = `${unlinkedRows.length} ${unlinkedRows.length === 1 ? 'disponível' : 'disponíveis'}`;
+      }
+      if (linkedEmpty) {
+        linkedEmpty.hidden = linkedRows.length > 0;
+      }
+      if (unlinkedEmpty) {
+        unlinkedEmpty.hidden = unlinkedRows.length > 0;
+      }
+    };
+
+    const sortLinkedRowsBySavedOrder = () => {
+      getLinkedRows()
+        .sort((left, right) => {
+          const leftOrder = Number.parseInt(left.querySelector('[data-sort-order]').value || '9999', 10);
+          const rightOrder = Number.parseInt(right.querySelector('[data-sort-order]').value || '9999', 10);
+          if (leftOrder !== rightOrder) {
+            return leftOrder - rightOrder;
+          }
+          return (left.dataset.productName || '').localeCompare(right.dataset.productName || '');
+        })
+        .forEach((row) => linkedContainer.appendChild(row));
+    };
+
+    const sortUnlinkedRowsAlphabetically = () => {
+      getUnlinkedRows()
+        .sort((left, right) => (left.dataset.productName || '').localeCompare(right.dataset.productName || ''))
+        .forEach((row) => unlinkedContainer.appendChild(row));
+    };
+
+    const syncOrder = () => {
+      getLinkedRows().forEach((row, index) => {
+        const input = row.querySelector('[data-sort-order]');
+        if (input) {
+          input.value = index;
+        }
+      });
+    };
+
+    const refreshRowState = (row) => {
+      const checkbox = row.querySelector('input[name="product_ids"]');
+      const sortInput = row.querySelector('[data-sort-order]');
+      const dragHandle = row.querySelector('.drag-handle');
+      const removeButton = row.querySelector('[data-linked-remove-button]');
+      if (!checkbox) {
+        return;
+      }
+      row.classList.toggle('is-linked', checkbox.checked);
+      row.classList.toggle('is-unlinked', !checkbox.checked);
+      row.draggable = checkbox.checked;
+      if (sortInput) {
+        sortInput.readOnly = !checkbox.checked;
+      }
+      if (dragHandle) {
+        dragHandle.hidden = !checkbox.checked;
+      }
+      if (removeButton) {
+        removeButton.hidden = !checkbox.checked;
+      }
+    };
+
+    const moveRowToGroup = (row) => {
+      const checkbox = row.querySelector('input[name="product_ids"]');
+      if (!checkbox) {
+        return;
+      }
+      const target = checkbox.checked ? linkedContainer : unlinkedContainer;
+      if (row.parentElement !== target) {
+        target.appendChild(row);
+      }
+    };
+
+    getAllRows().forEach((row) => {
+      refreshRowState(row);
+      moveRowToGroup(row);
+
+      row.addEventListener('dragstart', () => {
+        if (!row.draggable) {
+          return;
+        }
+        dragging = row;
+        row.classList.add('is-dragging');
+      });
+
+      row.addEventListener('dragend', () => {
+        row.classList.remove('is-dragging');
+        dragging = null;
+        syncOrder();
+        updateCounts();
+      });
+
+      row.addEventListener('dragover', (event) => {
+        if (!dragging || dragging === row || row.parentElement !== linkedContainer) {
+          return;
+        }
+        event.preventDefault();
+        const rect = row.getBoundingClientRect();
+        const insertAfter = event.clientY > rect.top + rect.height / 2;
+        const referenceNode = insertAfter ? row.nextElementSibling : row;
+        if (referenceNode !== dragging) {
+          linkedContainer.insertBefore(dragging, referenceNode);
+          syncOrder();
+        }
+      });
+
+      const checkbox = row.querySelector('input[name="product_ids"]');
+      const sortInput = row.querySelector('[data-sort-order]');
+      checkbox.addEventListener('change', () => {
+        if (checkbox.checked && sortInput) {
+          sortInput.value = getLinkedRows().length;
+        }
+        refreshRowState(row);
+        moveRowToGroup(row);
+        sortLinkedRowsBySavedOrder();
+        sortUnlinkedRowsAlphabetically();
+        syncOrder();
+        updateCounts();
+      });
+    });
+
+    sortLinkedRowsBySavedOrder();
+    sortUnlinkedRowsAlphabetically();
+    updateCounts();
+  });
+
+  const loadChannels = async (guildSelect) => {
+    const targetId = guildSelect.dataset.channelTarget;
+    const channelSelect = document.getElementById(targetId);
+    if (!channelSelect) {
+      return;
+    }
+    const guildId = guildSelect.value;
+    const selectedChannel = channelSelect.dataset.selectedChannel || '';
+    if (!guildId) {
+      channelSelect.innerHTML = '<option value="">Selecione primeiro um servidor</option>';
+      return;
+    }
+    channelSelect.innerHTML = '<option value="">Carregando canais...</option>';
+    try {
+      const response = await fetch(`/painel/admin/discord/servidores/${guildId}/canais`, {
+        headers: { Accept: 'application/json' }
+      });
+      if (!response.ok) {
+        throw new Error(`Falha ao carregar canais (${response.status})`);
+      }
+      const payload = await response.json();
+      if (!payload || payload.ok === false) {
+        throw new Error('Resposta inválida ao carregar canais');
+      }
+      const channels = payload.channels || [];
+      if (!channels.length) {
+        channelSelect.innerHTML = '<option value="">Nenhum canal de texto encontrado</option>';
+        return;
+      }
+      channelSelect.innerHTML = '<option value="">Selecione um canal</option>';
+      channels.forEach((channel) => {
+        const option = document.createElement('option');
+        option.value = channel.id;
+        option.textContent = `# ${channel.name}`;
+        if (channel.id === selectedChannel) {
+          option.selected = true;
+        }
+        channelSelect.appendChild(option);
+      });
+      const details = channelSelect.closest('details');
+      const publishChannel = details ? details.querySelector('[data-publish-channel]') : null;
+      if (publishChannel) {
+        publishChannel.value = channelSelect.value || selectedChannel || '';
+      }
+    } catch (error) {
+      channelSelect.innerHTML = '<option value="">Não foi possível carregar os canais</option>';
+    }
+  };
+
+  document.querySelectorAll('[data-guild-select]').forEach((guildSelect) => {
+    guildSelect.addEventListener('change', () => {
+      const channelSelect = document.getElementById(guildSelect.dataset.channelTarget);
+      if (channelSelect) {
+        channelSelect.dataset.selectedChannel = '';
+      }
+      const details = guildSelect.closest('details');
+      const publishGuild = details ? details.querySelector('[data-publish-guild]') : null;
+      if (publishGuild) {
+        publishGuild.value = guildSelect.value;
+      }
+      loadChannels(guildSelect);
+    });
+    const details = guildSelect.closest('details');
+    const publishGuild = details ? details.querySelector('[data-publish-guild]') : null;
+    if (publishGuild) {
+      publishGuild.value = guildSelect.value;
+    }
+    if (guildSelect.value) {
+      loadChannels(guildSelect);
+    }
+  });
+
+  document.querySelectorAll('[data-channel-select]').forEach((channelSelect) => {
+    channelSelect.addEventListener('change', () => {
+      const details = channelSelect.closest('details');
+      const publishChannel = details ? details.querySelector('[data-publish-channel]') : null;
+      if (publishChannel) {
+        publishChannel.value = channelSelect.value;
+      }
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-header page-header-wide">
+  <span class="eyebrow">Owner only</span>
+  <h1>Gerenciar painel e equipe</h1>
+  <p>Controle a identidade visual, a página inicial, o login e as permissões administrativas sem mexer no fluxo do bot.</p>
+</section>
+
+<section class="admin-layout owner-editor-layout">
+  <form method="post" class="form-card owner-editor" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <nav class="section-chip-nav" aria-label="Secoes do painel">
+      <a class="section-chip" href="#config-marca">Marca</a>
+      <a class="section-chip" href="#config-home">Página inicial</a>
+      <a class="section-chip" href="#config-login">Login e suporte</a>
+      <a class="section-chip" href="#config-equipe">Equipe</a>
+    </nav>
+
+    <section class="editor-section" id="config-marca">
+      <div class="form-section-header compact">
+        <h2>Marca</h2>
+        <p>Essas configurações afetam o topo do painel, o login e a percepção visual da operação.</p>
+      </div>
+      <div class="field-grid">
+        <label>Nome da operação
+          <input type="text" name="store_name" value="{{ settings.store_name }}">
+        </label>
+        <label>Modo da logo
+          <select name="brand_mode">
+            <option value="text" {% if settings.brand_mode == 'text' %}selected{% endif %}>Sigla em texto</option>
+            <option value="image" {% if settings.brand_mode == 'image' %}selected{% endif %}>Imagem</option>
+          </select>
+        </label>
+        <label>Sigla da logo
+          <input type="text" name="brand_initials" value="{{ settings.brand_initials }}">
+        </label>
+        <label>Texto abaixo do nome
+          <input type="text" name="brand_tagline" value="{{ settings.brand_tagline }}">
+        </label>
+      </div>
+      {% if settings.brand_logo_path %}
+        <div class="media-preview logo-preview">
+          <img src="{{ asset_src(settings.brand_logo_path) }}" alt="Logo atual">
+        </div>
+      {% endif %}
+      <label>Upload da logo
+        <input type="file" name="brand_logo_file" accept="image/*,.svg">
+      </label>
+      <label class="checkline"><input type="checkbox" name="clear_brand_logo"> Remover logo atual</label>
+    </section>
+
+    <section class="editor-section" id="config-home">
+      <div class="form-section-header compact">
+        <h2>Página inicial</h2>
+        <p>Use essa área para a tela de entrada do painel sem transformar o site em vitrine pública.</p>
+      </div>
+      <div class="field-grid">
+        <label>Faixa superior
+          <input type="text" name="hero_eyebrow" value="{{ settings.hero_eyebrow }}">
+        </label>
+        <label>Modo do destaque principal
+          <select name="hero_media_mode">
+            <option value="text" {% if settings.hero_media_mode == 'text' %}selected{% endif %}>Texto grande</option>
+            <option value="image" {% if settings.hero_media_mode == 'image' %}selected{% endif %}>Imagem</option>
+            <option value="video" {% if settings.hero_media_mode == 'video' %}selected{% endif %}>Video</option>
+          </select>
+        </label>
+        <label class="field-span-2">Titulo principal
+          <input type="text" name="hero_title" value="{{ settings.hero_title }}">
+        </label>
+      </div>
+
+      {% if settings.hero_image_path %}
+        <div class="media-preview">
+          <img src="{{ asset_src(settings.hero_image_path) }}" alt="Hero atual">
+        </div>
+      {% endif %}
+      <label>Upload de imagem da hero
+        <input type="file" name="hero_image_file" accept="image/*">
+      </label>
+      <label class="checkline"><input type="checkbox" name="clear_hero_image"> Remover imagem atual</label>
+
+      {% if settings.hero_video_path %}
+        <div class="media-preview">
+          <video src="{{ asset_src(settings.hero_video_path) }}" controls></video>
+        </div>
+      {% endif %}
+      <label>Upload de video da hero
+        <input type="file" name="hero_video_file" accept="video/mp4,video/webm,video/quicktime">
+      </label>
+      <label class="checkline"><input type="checkbox" name="clear_hero_video"> Remover video atual</label>
+      <label>Subtítulo principal
+        <textarea name="hero_subtitle" rows="4">{{ settings.hero_subtitle }}</textarea>
+      </label>
+    </section>
+
+    <section class="editor-section" id="config-login">
+      <div class="form-section-header compact">
+        <h2>Login e suporte</h2>
+        <p>Textos da tela de acesso e do suporte rápido para operadores e moderadores.</p>
+      </div>
+      <div class="field-grid">
+        <label>Eyebrow do login
+          <input type="text" name="login_eyebrow" value="{{ settings.login_eyebrow }}">
+        </label>
+        <label>Titulo do login
+          <input type="text" name="login_title" value="{{ settings.login_title }}">
+        </label>
+        <label>Texto do botao do login
+          <input type="text" name="login_button" value="{{ settings.login_button }}">
+        </label>
+        <label>Whatsapp de suporte
+          <input type="text" name="support_whatsapp" value="{{ settings.support_whatsapp }}">
+        </label>
+        <label>Eyebrow da página de pagamento
+          <input type="text" name="payment_eyebrow" value="{{ settings.payment_eyebrow }}">
+        </label>
+        <label class="field-span-2">Subtítulo da página de pagamento
+          <textarea name="payment_subtitle" rows="4">{{ settings.payment_subtitle }}</textarea>
+        </label>
+      </div>
+    </section>
+
+    <button type="submit" class="button primary full">Salvar configurações do painel</button>
+  </form>
+
+  <div class="listing-card">
+    <div class="form-section-header compact" id="config-equipe">
+      <h2>Usuários e permissões</h2>
+      <p>Revise papéis, acesso ativo e as permissões de cada pessoa que entra via convite no painel.</p>
+    </div>
+    {% for user in users %}
+      <details class="editable-card">
+        <summary>
+          <div class="summary-main">
+            <strong>{{ user.name }}</strong>
+            <small>{{ user.email }}</small>
+          </div>
+          <div class="summary-aside">
+            <span class="status-badge">{{ user.role }}</span>
+          </div>
+        </summary>
+        <form method="post" action="{{ url_for('owner_update_role', user_id=user.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label>Papel
+            <select name="role">
+              {% for role in ['customer', 'staff', 'admin', 'owner'] %}
+                <option value="{{ role }}" {% if role == user.role %}selected{% endif %}>{{ role }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="checkline"><input type="checkbox" name="is_active_user" {% if user.is_active_user %}checked{% endif %}> Usuário ativo</label>
+          <div class="permissions-grid">
+            {% for permission_key, permission_label in panel_permissions.items() %}
+              <label class="checkline">
+                <input type="checkbox" name="permissions" value="{{ permission_key }}" {% if user.can(permission_key) %}checked{% endif %} {% if user.role == 'owner' %}disabled{% endif %}>
+                {{ permission_label }}
+              </label>
+            {% endfor %}
+          </div>
+          <button type="submit" class="button mini">Salvar permissões</button>
+        </form>
+      </details>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

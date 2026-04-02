@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-header page-header-wide">
+  <span class="eyebrow">Configurar bot</span>
+  <h1>{{ workspace.name }}</h1>
+  <p>Preencha a identidade, conecte o token e deixe esse bot pronto para usar a mesma estrutura do sistema no Discord.</p>
+</section>
+
+<section class="metrics-strip">
+  <article class="surface-card metric-card">
+    <span class="shortcut-kicker">Status</span>
+    <strong>{{ workspace.status.replace('_', ' ')|title }}</strong>
+    <p>estado atual da instância</p>
+  </article>
+  <article class="surface-card metric-card">
+    <span class="shortcut-kicker">Plano</span>
+    <strong>{{ workspace.plan.name if workspace.plan else 'Sem plano' }}</strong>
+    <p>assinatura vinculada ao bot</p>
+  </article>
+  <article class="surface-card metric-card">
+    <span class="shortcut-kicker">Token</span>
+    <strong>{{ 'Configurado' if workspace.has_token() else 'Pendente' }}</strong>
+    <p>conexão com o aplicativo do Discord</p>
+  </article>
+</section>
+
+{% if workspace_locked %}
+  <div class="notice-card compact-notice">
+    <strong>Pagamento pendente</strong>
+    <p>Esse bot será liberado para configuração completa assim que o pagamento da assinatura for aprovado automaticamente.</p>
+    {% if billing_order and billing_order.checkout_url %}
+      <a class="button primary" href="{{ url_for('continue_billing_checkout', billing_order_id=billing_order.id) }}">Continuar pagamento</a>
+    {% endif %}
+  </div>
+{% endif %}
+
+<form method="post" class="workspace-layout">
+  <section class="form-card workspace-main-form">
+    <div class="form-card-header">
+      <span class="eyebrow">Identidade</span>
+      <h2>Nome, slug e descrição interna</h2>
+    </div>
+    <div class="form-grid two-cols">
+      <label>
+        Nome do bot
+        <input type="text" name="name" value="{{ workspace.name }}" placeholder="Nome visível na central" {% if workspace_locked %}disabled{% endif %}>
+      </label>
+      <label>
+        Slug
+        <input type="text" name="slug" value="{{ workspace.slug }}" placeholder="slug-do-bot" {% if workspace_locked %}disabled{% endif %}>
+      </label>
+    </div>
+    <label>
+      Descrição interna
+      <textarea name="description" rows="4" placeholder="Resumo rápido para localizar esse bot na sua central" {% if workspace_locked %}disabled{% endif %}>{{ workspace.description }}</textarea>
+    </label>
+  </section>
+
+  <section class="form-card workspace-main-form">
+    <div class="form-card-header">
+      <span class="eyebrow">Discord</span>
+      <h2>Aplicativo do cliente</h2>
+    </div>
+    <div class="form-grid two-cols">
+      <label>
+        Nome da loja
+        <input type="text" name="store_name" value="{{ workspace.store_name }}" placeholder="Nome da loja do cliente" {% if workspace_locked %}disabled{% endif %}>
+      </label>
+      <label>
+        Nome de exibição do bot
+        <input type="text" name="bot_display_name" value="{{ workspace.bot_display_name }}" placeholder="Nome que aparece nas mensagens" {% if workspace_locked %}disabled{% endif %}>
+      </label>
+    </div>
+    <div class="form-grid two-cols">
+      <label>
+        Application ID
+        <input type="text" name="application_id" value="{{ workspace.application_id }}" placeholder="ID da aplicação Discord" {% if workspace_locked %}disabled{% endif %}>
+      </label>
+      <label>
+        Link de suporte
+        <input type="url" name="support_url" value="{{ workspace.support_url }}" placeholder="https://discord.gg/..." {% if workspace_locked %}disabled{% endif %}>
+      </label>
+    </div>
+    <label>
+      Token do bot
+      <textarea name="bot_token" rows="4" placeholder="Cole aqui o token do bot criado no portal do Discord" {% if workspace_locked %}disabled{% endif %}>{{ workspace.bot_token }}</textarea>
+    </label>
+  </section>
+
+  <section class="form-card workspace-main-form">
+    <div class="form-card-header">
+      <span class="eyebrow">Visual</span>
+      <h2>Marca e banner desse bot</h2>
+    </div>
+    <div class="form-grid two-cols">
+      <label>
+        Logo do bot (link)
+        <input type="url" name="brand_logo_url" value="{{ workspace.brand_logo_url }}" placeholder="https://..." {% if workspace_locked %}disabled{% endif %}>
+      </label>
+      <label>
+        Banner principal (link)
+        <input type="url" name="hero_banner_url" value="{{ workspace.hero_banner_url }}" placeholder="https://..." {% if workspace_locked %}disabled{% endif %}>
+      </label>
+    </div>
+    <label>
+      Observações internas
+      <textarea name="notes" rows="4" placeholder="Notas livres sobre essa instância, cliente ou operação" {% if workspace_locked %}disabled{% endif %}>{{ workspace.notes }}</textarea>
+    </label>
+  </section>
+
+  <aside class="workspace-side-panel">
+    <article class="surface-card workspace-preview-card">
+      <span class="eyebrow">Resumo</span>
+      <h3>{{ workspace.store_name or workspace.name }}</h3>
+      <p>{{ workspace.description or 'Esse bot vai usar a base atual do sistema com a identidade visual do cliente.' }}</p>
+      <div class="workspace-preview-meta">
+        <span class="status-pill">{{ workspace.plan.name if workspace.plan else 'Sem plano' }}</span>
+        <span class="status-pill">{{ 'Token configurado' if workspace.has_token() else 'Token pendente' }}</span>
+      </div>
+      {% if workspace.brand_logo_url %}
+        <div class="workspace-preview-logo">
+          <img src="{{ workspace.brand_logo_url }}" alt="{{ workspace.name }}">
+        </div>
+      {% endif %}
+    </article>
+    <button class="button primary full" type="submit" {% if workspace_locked %}disabled{% endif %}>Salvar configurações</button>
+  </aside>
+</form>
+{% endblock %}

@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block content %}
+{% set primary_plan = plans[0] if plans else None %}
+<section class="page-header page-header-wide workspace-page-header">
+  <span class="eyebrow">Central de bots</span>
+  <h1>Seus bots, plano e configurações</h1>
+  <p>Essa é a camada pós-compra do sistema. Aqui cada usuário acompanha seus bots, sua assinatura ativa e as configurações principais sem misturar tudo na mesma tela.</p>
+</section>
+
+<section class="metrics-strip">
+  <article class="surface-card metric-card">
+    <span class="shortcut-kicker">Bots na conta</span>
+    <strong>{{ metrics.total }}</strong>
+    <p>instâncias cadastradas nessa central</p>
+  </article>
+  <article class="surface-card metric-card">
+    <span class="shortcut-kicker">Ativos</span>
+    <strong>{{ metrics.active }}</strong>
+    <p>bots liberados para operação</p>
+  </article>
+  <article class="surface-card metric-card">
+    <span class="shortcut-kicker">Pendentes</span>
+    <strong>{{ metrics.pending }}</strong>
+    <p>instâncias aguardando pagamento ou liberação</p>
+  </article>
+  <article class="surface-card metric-card">
+    <span class="shortcut-kicker">Prontos</span>
+    <strong>{{ metrics.ready }}</strong>
+    <p>bots com configuração inicial preenchida</p>
+  </article>
+</section>
+
+{% if owner_has_admin and primary_workspace %}
+  <section class="section workspace-primary-section">
+    <div class="section-heading section-heading-spacious workspace-primary-heading">
+      <div>
+        <span class="eyebrow">Seu bot principal</span>
+        <h2>{{ primary_workspace.name }}</h2>
+      </div>
+      <a class="button ghost workspace-primary-action" href="{{ url_for('admin_dashboard') }}">Abrir painel operacional</a>
+    </div>
+    <article class="surface-card workspace-hero-card">
+      <div class="workspace-hero-copy">
+        <strong>{{ primary_workspace.store_name or primary_workspace.name }}</strong>
+        <p>{{ primary_workspace.description or 'Seu bot principal continua preservado dentro da nova central.' }}</p>
+      </div>
+      <div class="workspace-hero-meta">
+        <span class="status-pill">{{ 'Token configurado' if primary_workspace.has_token() else 'Token pendente' }}</span>
+        <span class="status-pill">{{ primary_workspace.status.replace('_', ' ')|title }}</span>
+      </div>
+    </article>
+  </section>
+{% endif %}
+
+<section class="section">
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow">Instâncias</span>
+      <h2>Seus bots cadastrados</h2>
+    </div>
+  </div>
+  <div class="workspace-grid">
+    {% for summary in workspace_summaries %}
+      {% set workspace = summary.workspace %}
+      {% set billing_order = billing_orders.get(workspace.id) %}
+      <article class="surface-card workspace-card">
+        <div class="workspace-card-top">
+          <div>
+            <strong>{{ workspace.name }}</strong>
+            <p>{{ summary.plan_name }}{% if workspace.is_primary %} • bot principal{% endif %}</p>
+          </div>
+          <div class="workspace-card-badges">
+            <span class="status-pill">{{ summary.status_label }}</span>
+            <span class="status-pill">{{ summary.setup_label }}</span>
+          </div>
+        </div>
+        <div class="workspace-card-body">
+          <div class="workspace-stat">
+            <span>Loja</span>
+            <strong>{{ workspace.store_name or 'Não definida' }}</strong>
+          </div>
+          <div class="workspace-stat">
+            <span>Bot</span>
+            <strong>{{ workspace.bot_display_name or 'Não definido' }}</strong>
+          </div>
+          <div class="workspace-stat">
+            <span>Plano</span>
+            <strong>{{ summary.plan_name }}</strong>
+          </div>
+          <div class="workspace-stat">
+            <span>Mensalidade</span>
+            <strong>{{ money(workspace.monthly_price) }}</strong>
+          </div>
+        </div>
+        {% if billing_order and billing_order.status != 'approved' %}
+          <div class="notice-card compact-notice">
+            <strong>Assinatura pendente</strong>
+            <p>Esse bot só libera a configuração completa depois que o pagamento for aprovado automaticamente pelo provedor.</p>
+          </div>
+        {% endif %}
+        <div class="workspace-card-actions">
+          {% if billing_order and billing_order.status != 'approved' %}
+            <a class="button primary" href="{{ url_for('continue_billing_checkout', billing_order_id=billing_order.id) }}">Continuar pagamento</a>
+          {% else %}
+            <a class="button primary" href="{{ url_for('workspace_settings', workspace_id=workspace.id) }}">Configurar bot</a>
+          {% endif %}
+        </div>
+      </article>
+    {% else %}
+      <article class="empty-state">
+        <strong>Nenhum bot criado ainda</strong>
+        <p>Escolha o plano ativo abaixo e crie sua primeira instância para configurar token, identidade visual e operação.</p>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow">Assinatura</span>
+      <h2>Criar um novo bot no plano ativo</h2>
+    </div>
+    <a class="button ghost" href="{{ url_for('plans') }}">Ver detalhes do plano</a>
+  </div>
+  {% if primary_plan %}
+    <div class="plan-grid">
+      <article class="plan-card plan-card-highlight">
+        <span class="status-pill highlight">{{ primary_plan.highlight_text or 'Plano principal' }}</span>
+        <h3>{{ primary_plan.name }}</h3>
+        <p>{{ primary_plan.description }}</p>
+        <div class="plan-price">
+          <strong>{{ money(primary_plan.monthly_price) }}</strong>
+          <span>/ mês</span>
+        </div>
+        <ul class="feature-list">
+          {% for feature in primary_plan.feature_list() %}
+            <li>{{ feature }}</li>
+          {% endfor %}
+        </ul>
+        {% if current_user.has_role('owner') %}
+          <form method="post" action="{{ url_for('create_workspace') }}">
+            <input type="hidden" name="plan_id" value="{{ primary_plan.id }}">
+            <input type="hidden" name="workspace_name" value="{{ primary_plan.name }} Bot">
+            <button class="button primary full" type="submit">Criar bot nesse plano</button>
+          </form>
+        {% else %}
+          <div class="plan-provider-grid">
+            {% for provider in enabled_platform_providers %}
+              <form method="post" action="{{ url_for('create_workspace') }}">
+                <input type="hidden" name="plan_id" value="{{ primary_plan.id }}">
+                <input type="hidden" name="workspace_name" value="{{ primary_plan.name }} Bot">
+                <input type="hidden" name="provider" value="{{ provider }}">
+                <button class="button primary full" type="submit">
+                  Assinar com {{ 'Mercado Pago' if provider == 'mercadopago' else 'Efí' }}
+                </button>
+              </form>
+            {% else %}
+              <div class="notice-card compact-notice">
+                <strong>Assinatura indisponível no momento</strong>
+                <p>O owner ainda não ativou um gateway automático para liberar novas assinaturas.</p>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </article>
+    </div>
+  {% endif %}
+</section>
+
+<section class="section">
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow">Histórico</span>
+      <h2>Pedidos vinculados à sua conta</h2>
+    </div>
+  </div>
+  <div class="table-card">
+    <table>
+      <thead>
+        <tr>
+          <th>Referência</th>
+          <th>Total</th>
+          <th>Status</th>
+          <th>Criado em</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in orders[:8] %}
+          <tr>
+            <td><a href="{{ url_for('payment_page', order_id=order.id) }}">{{ order.payment_reference }}</a></td>
+            <td>{{ money(order.total_amount) }}</td>
+            <td>{{ order_status_label(order.status) }}</td>
+            <td>{{ order.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="4">Nenhum pedido vinculado à sua conta ainda.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

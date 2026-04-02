@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-header page-header-wide">
+  <span class="eyebrow">Pedidos</span>
+  <h1>Pagamento, entrega e aprovação</h1>
+  <p>O pedido só termina quando a staff aprova depois da entrega manual. Aqui você acompanha cada etapa com clareza.</p>
+</section>
+
+<section class="stats-grid orders-stats-grid">
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Pedidos</span>
+    <strong>{{ order_metrics.total }}</strong>
+    <small>{{ 'pedido registrado' if order_metrics.total == 1 else 'pedidos registrados' }}</small>
+  </article>
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Aguardando pagamento</span>
+    <strong>{{ order_metrics.awaiting_payment }}</strong>
+    <small>{{ 'pedido pendente' if order_metrics.awaiting_payment == 1 else 'pedidos pendentes' }}</small>
+  </article>
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Aguardando entrega</span>
+    <strong>{{ order_metrics.waiting_delivery }}</strong>
+    <small>{{ 'pedido pronto para a staff' if order_metrics.waiting_delivery == 1 else 'pedidos prontos para a staff' }}</small>
+  </article>
+  <article class="shortcut-card panel-stat-card">
+    <span class="shortcut-kicker">Faturamento concluído</span>
+    <strong>{{ money(order_metrics.completed_amount) }}</strong>
+    <small>Pedidos já entregues e aprovados</small>
+  </article>
+</section>
+
+<div class="listing-card">
+  <div class="toolbar-row">
+    <label class="toolbar-search">
+      <span class="field-label">Buscar pedido</span>
+      <input
+        type="text"
+        placeholder="Filtrar por referencia, cliente, email, gateway ou status"
+        data-filter-input
+        data-filter-target=".order-admin-card"
+        data-filter-empty="#orders-filter-empty"
+      >
+    </label>
+    <div class="toolbar-meta">
+      <span class="status-badge">{{ order_metrics.waiting_approval }} {{ 'aguardando aprovação' if order_metrics.waiting_approval == 1 else 'aguardando aprovação' }}</span>
+    </div>
+  </div>
+  {% for order in orders %}
+    <details class="editable-card order-admin-card" data-filter-text="{{ (order.payment_reference ~ ' ' ~ order.customer_name ~ ' ' ~ order.customer_email ~ ' ' ~ order.payment_method ~ ' ' ~ order_status_label(order.status))|lower }}">
+      <summary>
+        <div class="summary-main">
+          <strong>{{ order.payment_reference }}</strong>
+          <small>{{ order.customer_name }} • {{ money(order.total_amount) }}</small>
+        </div>
+        <div class="summary-aside">
+          <span class="status-badge">{{ order_status_label(order.status) }}</span>
+        </div>
+      </summary>
+      <div class="order-grid">
+        <div class="section-card">
+          <div class="definition-grid">
+            <div>
+              <span class="field-label">Cliente</span>
+              <strong>{{ order.customer_name }}</strong>
+              <small>{{ order.customer_email }}</small>
+            </div>
+            <div>
+              <span class="field-label">Telefone</span>
+              <strong>{{ order.customer_phone or 'Não informado' }}</strong>
+              <small>Contato do comprador</small>
+            </div>
+            <div>
+              <span class="field-label">Usuário Discord</span>
+              <strong>{{ order.customer_username or 'Não informado' }}</strong>
+              <small>Vinculo usado no bot</small>
+            </div>
+            <div>
+              <span class="field-label">Gateway</span>
+              <strong>{{ order.payment_method }}</strong>
+              <small>Fluxo financeiro do pedido</small>
+            </div>
+          </div>
+
+          <div class="info-block">
+            <span class="field-label">Observações do cliente</span>
+            <p>{{ order.notes or 'Nenhuma observação enviada.' }}</p>
+          </div>
+
+          <div class="info-block">
+            <span class="field-label">Observações internas</span>
+            <p>{{ order.admin_notes or 'Nenhuma anotação da equipe.' }}</p>
+          </div>
+
+          <div class="info-block">
+            <span class="field-label">Itens do pedido</span>
+            <ul class="feature-list order-items-list">
+              {% for item in order.items %}
+                <li>{{ item.product_name }} x{{ item.quantity }} - {{ money(item.unit_price * item.quantity) }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="info-block">
+            <span class="field-label">Status atual</span>
+            <strong class="section-emphasis">{{ order_status_label(order.status) }}</strong>
+            <p class="muted-paragraph">Use as ações abaixo para mover o pedido entre pagamento, entrega e aprovação final sem perder o controle do fluxo.</p>
+          </div>
+
+          <ul class="feature-list order-items-list">
+            <li>Valor total: {{ money(order.total_amount) }}</li>
+            <li>Referencia: {{ order.payment_reference }}</li>
+            <li>Atualizado em: {{ order.updated_at.strftime('%d/%m/%Y %H:%M') }}</li>
+          </ul>
+
+          <div class="card-actions stacked-actions">
+            {% for action_name, action in order_actions.items() %}
+              {% if order.status in action["from"] %}
+                <form method="post" action="{{ url_for('admin_order_action', order_id=order.id) }}" class="inline-form wide-form">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="action" value="{{ action_name }}">
+                  <textarea name="admin_notes" rows="2" placeholder="Observação opcional para a equipe"></textarea>
+                  <button type="submit" class="button mini full">{{ action.message }}</button>
+                </form>
+              {% endif %}
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </details>
+  {% endfor %}
+  <div class="empty-state compact-empty-state" id="orders-filter-empty" hidden>
+    <strong>Nenhum pedido encontrado</strong>
+    <p>Use outro termo para localizar uma referencia ou cliente especifico.</p>
+  </div>
+</div>
+{% endblock %}
